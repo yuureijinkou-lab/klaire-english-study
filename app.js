@@ -16,6 +16,7 @@ import { partOfSpeechLabel, planWordStudyImport, studyExamples, relatedReviewIds
 import { BrowserRepository } from './repository.js';
 import { createCloud } from './cloud.js?v=study-records-v2';
 import { createMobileSpeech } from './mobile-speech.js?v=study-modes-v1';
+import { naturalAudio } from './natural-audio.js?v=google-voice-v2';
 
 const $ = s => document.querySelector(s);
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -124,6 +125,7 @@ let explainedVoiceFallback = '';
 let phonemePlayer;
 let speechUtterance;
 let speechStartTimer;
+let recordedSpeech;
 const mobileSpeech = createMobileSpeech(showSpeechFailure);
 const entryTitle=e=>e?.kind==='grammar'?e.title:e?.en||'';
 const entryMeaning=e=>e?.kind==='grammar'?e.explanation:e?.zh||'';
@@ -1233,17 +1235,42 @@ function stopSpeech() {
   clearTimeout(speechStartTimer);
   speechUtterance=undefined;
   if(hadSpeech)synth?.cancel();
+  const playback=recordedSpeech;
+  recordedSpeech=undefined;
+  playback?.pause();
   mobileSpeech.stop();
 }
 
 function speak(text,slow=false) {
-  if(!text.trim())return;
+  text=text.trim();
+  if(!text)return;
   stopPhoneme();
   stopSpeech();
   speechStatus('');
   const mobile=usesAppleMobileSpeech();
   // Unlock fallback playback during the tap, in case the system voice fails asynchronously.
   const prepared=mobile&&mobileSpeech.available()?mobileSpeech.prepare():undefined;
+  const file=naturalAudio.get(`${state.settings.accent}\n${text}`);
+  if(file&&typeof Audio==='function'){
+    const player=new Audio(new URL(`./audio/natural/${file}`,import.meta.url).href);
+    player.playbackRate=slow?0.75:1;
+    recordedSpeech=player;
+    const failed=()=>{
+      if(recordedSpeech!==player)return;
+      recordedSpeech=undefined;
+      player.pause();
+      speakDevice(text,slow,mobile,prepared);
+    };
+    player.onerror=failed;
+    player.onended=()=>{if(recordedSpeech===player)recordedSpeech=undefined;};
+    try { Promise.resolve(player.play()).catch(failed); }
+    catch { failed(); }
+    return;
+  }
+  speakDevice(text,slow,mobile,prepared);
+}
+
+function speakDevice(text,slow,mobile,prepared) {
   const fallback=()=>{if(!mobileSpeech.play(text,slow,state.settings.accent,prepared))showSpeechFailure();};
   const synth=window.speechSynthesis;
   if(!synth||typeof SpeechSynthesisUtterance!=='function')return fallback();
