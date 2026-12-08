@@ -137,20 +137,22 @@ export function isDue(state, entry, now = Date.now()) {
   const p = reviewProgress(state,entry);
   return !entry.deletedAt && !entry.needsCheck && !!p && p.dueAt <= now;
 }
-export function schedule(previous, rating, now = Date.now()) {
+export function schedule(previous, rating, now = Date.now(), early = false) {
   if (!['forgot', 'vague', 'remembered'].includes(rating)) throw new Error('无效的记忆评价');
   const p = previous || { stage: -1, reviewCount: 0, lapses: 0 };
-  const stage = rating === 'forgot' ? -1 : rating === 'remembered' ? Math.min(p.stage + 1, 4) : p.stage;
+  const upcoming = early && p.dueAt>now;
+  const stage = rating === 'forgot' ? -1 : rating === 'remembered'&&!upcoming ? Math.min(p.stage + 1, 4) : p.stage;
   const interval = rating === 'forgot' ? 600000 : rating === 'vague' ? DAY : INTERVALS[stage] * DAY;
-  return { stage, dueAt: now + interval, lastReviewedAt: now, reviewCount: p.reviewCount + 1, lapses: p.lapses + (rating === 'forgot' ? 1 : 0) };
+  const dueAt=upcoming?(rating==='remembered'?p.dueAt:Math.min(p.dueAt,now+interval)):now+interval;
+  return { stage, dueAt, lastReviewedAt: now, reviewCount: p.reviewCount + 1, lapses: p.lapses + (rating === 'forgot' ? 1 : 0) };
 }
-export function recordReview(state, itemId, rating, now = Date.now()) {
+export function recordReview(state, itemId, rating, now = Date.now(), early = false) {
   const entry = state.entries.find(e => e.id === itemId);
   if (!entry || entry.deletedAt || entry.needsCheck) throw new Error('这条内容还不能复习');
   const previous = reviewProgress(state,entry);
   const stored = state.progress[itemId];
   state.progress[itemId] = {
-    ...schedule(previous,rating,now),
+    ...schedule(previous,rating,now,early),
     reviewCount:(stored?.reviewCount ?? 0) + 1,
     lapses:(stored?.lapses ?? 0) + Number(rating==='forgot')
   };
@@ -164,7 +166,7 @@ export function recordSpelling(state, itemId, correct, now = Date.now()) {
 export function checkSpelling(input, answer) {
   return input.trim().toLocaleLowerCase('en') === answer.trim().toLocaleLowerCase('en');
 }
-export function makeQueue(state, { module, ids, now = Date.now(), onlyNew = false, onlyDue = false } = {}) {
+export function makeQueue(state, { module, ids, now = Date.now(), onlyNew = false, onlyDue = false, includeUpcoming = false } = {}) {
   const active = activeEntries(state, module).filter(e=>!e.needsCheck);
   let entries = active;
   if (ids) {
@@ -180,9 +182,10 @@ export function makeQueue(state, { module, ids, now = Date.now(), onlyNew = fals
     queued.add(identity);
     const progress = reviewProgress(state,entry);
     if (!progress) candidates.push(entry);
-    else if (progress.dueAt<=now) due.push({id:entry.id,dueAt:progress.dueAt});
+    else if (progress.dueAt<=now || includeUpcoming) due.push({id:entry.id,dueAt:progress.dueAt});
   }
   due.sort((a,b)=>a.dueAt-b.dueAt);
+  if(onlyDue)return due.map(entry=>entry.id);
   const byId = new Map(state.entries.map(entry=>[entry.id,entry]));
   const today = localDay(now);
   const firstLearned = new Map();
@@ -204,7 +207,7 @@ export function makeQueue(state, { module, ids, now = Date.now(), onlyNew = fals
   const buckets=order.map(m=>candidates.filter(e=>e.module===m));
   const fresh=[];
   while(fresh.length<allowance&&buckets.some(b=>b.length))for(const b of buckets){if(b.length&&fresh.length<allowance)fresh.push(b.shift());}
-  return (onlyNew ? fresh : onlyDue ? due : [...due, ...fresh]).map(e => e.id);
+  return (onlyNew ? fresh : [...due,...fresh]).map(e=>e.id);
 }
 export function stats(state, now = Date.now()) {
   const entries = activeEntries(state);

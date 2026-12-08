@@ -58,21 +58,28 @@ export function createMobileSpeech(onFailure) {
     playing = undefined;
   }
 
-  function play(text, slow, accent) {
-    if (!available()) return false;
-    stop();
-    preload();
-    if (!worker) return false;
-
+  function prepare() {
     const session = window.navigator?.audioSession;
     if (session) {
       try { if (session.type !== 'playback') session.type = 'playback'; } catch {}
     }
+    const Context = audioContext();
+    if (!Context) return Promise.resolve(false);
     try {
-      const Context = audioContext();
       if (!context || context.state === 'closed') context = new Context();
-      // Resume during the click, before the worker returns asynchronously.
-      const resumed = context.state === 'running' ? Promise.resolve() : context.resume();
+      return context.state === 'running' ? Promise.resolve(true) : context.resume().then(()=>true,()=>false);
+    } catch {
+      return Promise.resolve(false);
+    }
+  }
+
+  function play(text, slow, accent, prepared) {
+    if (!available()) return false;
+    stop();
+    preload();
+    if (!worker) return false;
+    try {
+      const resumed = (prepared??prepare()).then(ready=>{if(!ready)throw Error('Audio could not start');});
       const request = { id: ++sequence, text, slow, resumed };
       pending = request;
       resumed.catch(() => fail(request));
@@ -85,5 +92,5 @@ export function createMobileSpeech(onFailure) {
     }
   }
 
-  return { available, play, preload, stop };
+  return { available, prepare, play, preload, stop };
 }
