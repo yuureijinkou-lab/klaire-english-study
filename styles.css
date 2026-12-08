@@ -794,6 +794,9 @@ dialog{border:1px solid #e1e6d8;border-radius:18px;padding:33px;width:min(475px,
 .word-study-box li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-block: 8px; }
 .word-study-box li + li { border-top: 1px solid var(--line); }
 .word-study-box li > div { min-width: 0; overflow-wrap: anywhere; }
+.word-study-box li > .audio-buttons { flex-shrink: 0; }
+[data-pronunciation-link] { white-space: nowrap; }
+.entry-footer { flex-wrap: wrap; gap: 7px; }
 .word-study-box li p { margin: 0; font-size: 15px; line-height: 1.55; }
 .word-study-box li p.word-study-meaning { color: var(--muted); font-size: 13px; margin-top: 3px; }
 .word-study-box .sound-button { flex-shrink: 0; }
