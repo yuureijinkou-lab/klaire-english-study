@@ -1,12 +1,12 @@
-import { JournalRepository, SnapshotSync } from './cloud-core.js?v=study-records-v2';
-import { createStudyRecords } from './cloud-records.js?v=study-records-v2';
+import { JournalRepository, SnapshotSync } from './cloud-core.js?v=study-flow-v4';
+import { createStudyRecords } from './cloud-records.js?v=study-flow-v4';
 import { createState, prepareState, exportObject } from './core.js?v=book2-v1';
 import { SEED_ENTRIES } from './data.js?v=book2-v1';
 export const CLOUD_URL='https://xuzekwjaymklaeftcwnj.supabase.co';
 export const CLOUD_KEY='sb_publishable_b1Dl8JMQNDBhP5rgR5RhPg_5PakLs1Y';
 const ACTIVE_KEY='klaire.study.active-account';
 const studyRecords=createStudyRecords(SEED_ENTRIES);
-const labels={idle:'等待同步',syncing:'正在检查云端…',saved:'已保存到云端',pending:'本机已保存，等待上传',empty:'云端还没有记录，可上传本机记录',deferred:'云端有更新，结束编辑或复习后载入',conflict:'发现不同版本，请保留备份后选择',error:'暂未同步成功，本机草稿会保留'};
+const labels={idle:'等待同步',syncing:'正在检查云端…',saved:'已保存到云端',pending:'本机已保存，等待上传',empty:'云端还没有记录，可上传本机记录',deferred:'云端有更新，结束编辑或复习后载入',conflict:'有冲突的修改需要确认',error:'暂未同步成功，本机草稿会保留'};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const summary=s=>`${s.entries.filter(e=>!e.deletedAt).length} 条内容 · ${s.activities.length} 次练习 · ${Object.keys(s.lessons).length} 课资料`;
 
@@ -19,6 +19,15 @@ export function createCloud(host) {
   const publish=()=>{
     const status=document.querySelector('[data-cloud-status]');
     if(status)status.textContent=message||(!account?'当前使用本机记录，清除浏览器数据会丢失。':!active()?'正在使用账号的本机副本；请登录后继续同步。':labels[engine?.status]||'等待同步');
+    const notice=document.querySelector('[data-cloud-notice]');
+    if(notice){
+      const conflict=engine?.status==='conflict';
+      const problem=!!account&&(!active()||engine?.status==='error'||(engine?.status==='pending'&&window.navigator?.onLine===false));
+      notice.hidden=!conflict&&!problem;
+      notice.querySelector('[role="status"]').textContent=conflict?labels.conflict:problem?(active()?'学习记录暂存在这台设备':'请重新登录以同步学习记录'):'';
+      notice.querySelector('[data-action="cloud-conflict"]').hidden=!conflict;
+      notice.querySelector('[data-nav="settings"]').hidden=conflict;
+    }
     const name=document.querySelector('[data-cloud-account]');if(name)name.textContent=account?account.email:'尚未登录';
     document.querySelectorAll('[data-cloud-member]').forEach(el=>{el.hidden=!account;});
     document.querySelectorAll('[data-cloud-guest]').forEach(el=>{el.hidden=!!account&&active();});
@@ -79,6 +88,7 @@ export function createCloud(host) {
     engine=new SnapshotSync(repo,transport(id,epoch),{
       records:studyRecords,
       active:()=>epoch===generation&&active(),
+      canApply:host.canReplace,
       apply:payload=>{if(!host.canReplace())return false;host.receive(prepareState(payload,SEED_ENTRIES).state);return true;},
       notify:()=>{message='';publish();}
     });
@@ -206,7 +216,11 @@ export function createCloud(host) {
         const shown=engine?.conflict;if(!shown){host.toast('当前没有需要选择的不同版本。');return;}
         const epoch=generation;
         const cloud=shown.head?`云端第 ${shown.head.revision} 版：${summary(shown.head.payload)}`:'云端暂无记录';
-        host.modal(`<h2 id="dialog-title">选择要继续使用的记录</h2><p>${esc(cloud)}</p><div class="button-row">${shown.head?'<button class="btn" data-action="cloud-choose" data-id="cloud">使用云端版</button>':''}<button class="btn" data-action="cloud-download" data-id="cloud">下载云端备份</button></div>${shown.leaves.map(d=>`<p>本机草稿 ${esc(new Date(d.at).toLocaleString('zh-CN'))}：${esc(summary(d.payload))}</p><div class="button-row"><button class="btn" data-action="cloud-choose" data-id="${esc(d.id)}">使用这份草稿</button><button class="btn" data-action="cloud-download" data-id="${esc(d.id)}">下载这份草稿</button></div>`).join('')}<p class="fine-print">选择前会下载当前页面备份，并在云端保留两边的记录。若远端又有变化，会重新请你选择。</p>`);
+        host.modal(`<h2 id="dialog-title">选择要继续使用的记录</h2><p>${esc(cloud)}</p><div class="button-row">${shown.head?'<button class="btn" data-action="cloud-choose" data-id="cloud">使用云端版</button><button class="btn" data-action="cloud-download" data-id="cloud">下载云端备份</button>':''}</div>${shown.leaves.map(d=>{
+          const differences=shown.head?studyRecords.differences(shown.head.payload,d.payload):[];
+          const diffList=differences.length?`<details class="review-more" open><summary>查看差异 · ${differences.length} 项</summary><ul>${differences.map(({label,fields})=>`<li><strong>${esc(label)}</strong><p>${fields.map(field=>esc(field.length>240?`${field.slice(0,240)}…`:field)).join('<br>')}</p></li>`).join('')}</ul></details>`:'';
+          return `<p>本机草稿 ${esc(new Date(d.at).toLocaleString('zh-CN'))}：${esc(summary(d.payload))}</p>${diffList}<div class="button-row"><button class="btn" data-action="cloud-choose" data-id="${esc(d.id)}">使用这份草稿</button><button class="btn" data-action="cloud-download" data-id="${esc(d.id)}">下载这份草稿</button></div>`;
+        }).join('')}<p class="fine-print">选择后会继续使用选中的版本。两份记录都有备份可找回。</p>`);
         conflictView={shown,epoch};
       }
       if(name==='cloud-download'){

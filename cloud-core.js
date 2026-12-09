@@ -1,5 +1,5 @@
 import { cloneStudyData, studyUuid } from './compat.js';
-import { validateState } from './core.js';
+import { validateState } from './core.js?v=study-flow-v4';
 
 const copy = value => cloneStudyData(value);
 const same = (a,b) => JSON.stringify(a) === JSON.stringify(b);
@@ -19,6 +19,7 @@ export class JournalRepository {
   loadRaw(){const raw=this.storage.getItem(this.prefix+'cache');return raw?JSON.stringify(parseState(JSON.parse(raw).state)):null;}
   previousRaw(){return this.storage.getItem(this.prefix+'previous');}
   beforeUpgradeRaw(){return this.storage.getItem(this.prefix+'upgrade');}
+  baseline(){const raw=this.storage.getItem(this.prefix+'baseline');return raw?JSON.parse(raw):null;}
   save(state) {
     const data=parseState(state),id=studyUuid();
     const parent=this.frame;
@@ -68,11 +69,13 @@ export class JournalRepository {
 }
 
 export class SnapshotSync {
-  constructor(repository,transport,{apply=()=>true,notify=()=>{},active=()=>true,records}={}) {
+  constructor(repository,transport,{apply=()=>true,canApply=()=>true,notify=()=>{},active=()=>true,records}={}) {
     this.repo=repository;this.transport=transport;this.apply=apply;this.notify=notify;this.active=active;
     this.pack=records?.pack??(payload=>payload);
     this.unpack=records?.unpack??parseState;
     this.merge=records?.merge??(payload=>payload);
+    this.reconcile=records?.reconcile;
+    this.canApply=canApply;
     this.needsCompaction=records?.needsCompaction??(()=>false);
     this.status='idle';this.conflict=null;this.busy=false;
   }
@@ -83,6 +86,25 @@ export class SnapshotSync {
     if(!Number.isSafeInteger(head.revision)||head.revision<1)throw Error('云端版本号异常');
     return {...head,legacy:this.needsCompaction(head.payload),payload:this.unpack(head.payload)};
   }
+  async combineWithCloud(head, drafts, leaf) {
+    if(!head||head.legacy||!this.reconcile)return false;
+    const revision=this.repo.base(leaf);
+    const baseline=this.repo.baseline();
+    if(revision!==0&&baseline?.revision!==revision)return false;
+    const combined=this.reconcile(revision===0?null:baseline.payload,head.payload,leaf.payload);
+    if(!combined)return false;
+    if(!this.canApply()){this.setStatus('deferred');return true;}
+    const upload=this.pack(combined);
+    const saved=same(upload,this.pack(head.payload))?head:await this.transport.write(head.revision,upload);
+    if(!this.active())return true;
+    if(!saved||!same(this.repo.leaves().map(d=>d.id),[leaf.id])){this.setStatus('pending');return true;}
+    const payload=this.merge(this.unpack(saved.payload),leaf.payload);
+    // Keep the original draft if a lesson or a newer edit began during the upload.
+    if(!this.apply(copy(payload))){this.setStatus('deferred');return true;}
+    this.repo.acknowledge(drafts,saved);
+    this.repo.adopt({...saved,payload});
+    this.conflict=null;this.setStatus('saved');return true;
+  }
   async run() {
     if(this.busy||!this.active())return;this.busy=true;this.setStatus('syncing');
     try {
@@ -92,7 +114,9 @@ export class SnapshotSync {
         const leaf=leaves[0];
         const upload=this.pack(leaf.payload);
         const matchesCloud=head&&same(this.pack(head.payload),upload);
-        if(leaves.some(d=>!same(d.payload,leaf.payload))||((head?.revision??0)!==this.repo.base(leaf)&&!matchesCloud)){
+        const diverged=(head?.revision??0)!==this.repo.base(leaf)&&!matchesCloud;
+        if(leaves.length===1&&diverged&&await this.combineWithCloud(head,drafts,leaf))return;
+        if(leaves.some(d=>!same(d.payload,leaf.payload))||diverged){
           this.conflict={head,leaves};this.setStatus('conflict');return;
         }
         if(!same(this.repo.viewPayload,leaf.payload)){

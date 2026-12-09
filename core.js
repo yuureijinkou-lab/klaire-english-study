@@ -166,7 +166,7 @@ export function recordSpelling(state, itemId, correct, now = Date.now()) {
 export function checkSpelling(input, answer) {
   return input.trim().toLocaleLowerCase('en') === answer.trim().toLocaleLowerCase('en');
 }
-export function makeQueue(state, { module, ids, now = Date.now(), onlyNew = false, onlyDue = false, includeUpcoming = false } = {}) {
+export function makeQueue(state, { module, ids, now = Date.now(), onlyNew = false, onlyDue = false, includeUpcoming = false, newPriority } = {}) {
   const active = activeEntries(state, module).filter(e=>!e.needsCheck);
   let entries = active;
   if (ids) {
@@ -194,7 +194,7 @@ export function makeQueue(state, { module, ids, now = Date.now(), onlyNew = fals
     if (activity.type!=='review' || !activity.isNew) continue;
     const entry = byId.get(activity.itemId);
     if (!entry) continue;
-    last = entry;
+    if(!last||activity.at>=last.at)last=activity;
     const kind = kindFor(entry.module);
     const identity = `${kind}:${reviewIdentity(state,entry)}`;
     const first = firstLearned.get(identity);
@@ -206,16 +206,23 @@ export function makeQueue(state, { module, ids, now = Date.now(), onlyNew = fals
     if (localDay(at)===today) remaining[kind]--;
   }
   // Rotate the first module after the most recent new item, including across sessions.
-  const start=(MODULES.indexOf(last?.module)+1)%MODULES.length;
+  const start=(MODULES.indexOf(byId.get(last?.itemId)?.module)+1)%MODULES.length;
   const order=[...MODULES.slice(start),...MODULES.slice(0,start)];
-  const buckets=order.map(module=>({kind:kindFor(module),entries:candidates.filter(e=>e.module===module)}));
+  const buckets=order.map(module=>{
+    const entries=candidates.filter(e=>e.module===module);
+    if(newPriority) entries.sort((a,b)=>newPriority(a)-newPriority(b));
+    return {kind:kindFor(module),entries};
+  });
   const fresh=[];
-  while(buckets.some(({kind,entries})=>remaining[kind]>0&&entries.length)) {
-    for (const {kind,entries} of buckets) {
-      if (remaining[kind]<=0 || !entries.length) continue;
+  let available=buckets.filter(({kind,entries})=>remaining[kind]>0&&entries.length);
+  while(available.length) {
+    const priority=newPriority&&Math.min(...available.map(({entries})=>newPriority(entries[0])));
+    for (const {kind,entries} of available) {
+      if (remaining[kind]<=0 || (newPriority&&newPriority(entries[0])!==priority)) continue;
       fresh.push(entries.shift());
       remaining[kind]--;
     }
+    available=available.filter(({kind,entries})=>remaining[kind]>0&&entries.length);
   }
   return (onlyNew ? fresh : [...due,...fresh]).map(e=>e.id);
 }
