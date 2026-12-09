@@ -567,13 +567,7 @@ function renderHome(s) {
   const stuck = recentlyStuck(state);
   const recent = [...state.activities].reverse().find(a=>state.entries.some(e=>e.id===a.itemId&&!e.deletedAt));
   const recentEntry = recent && state.entries.find(e=>e.id===recent.itemId);
-  return `<section class="home-progress" aria-labelledby="home-progress-title">
-      <h1 id="home-progress-title">我的学习进度</h1>
-      <div class="stats-grid">
-        ${[[s.studied,'已学习','book',`共 ${s.reviewTotal} 张卡`],[s.reviewedToday,'今日已复习','check',''],[s.spellingToday,'今日拼写','keyboard','']].map(([n,label,ic,small])=>`<div class="stat"><div class="stat-icon ${ic}">${icon(ic)}</div><div><div class="stat-label">${label}</div><strong>${n}</strong>${small?`<small>${small}</small>`:''}</div></div>`).join('')}
-      </div>
-    </section>
-    <section class="hero task-panel home-review-panel" aria-labelledby="home-review-title"><div class="hero-copy"><h2 id="home-review-title">今日复习</h2>
+  return `<section class="hero task-panel home-review-panel" aria-labelledby="home-review-title"><div class="hero-copy"><h1 id="home-review-title">今日学习</h1>
       ${next===undefined?'':`<p class="next-review">下一张卡到期于 ${reviewTime(next)}</p>`}</div>
       <div class="home-review-actions">${homeReviewGroups.map(group=>`<div class="home-review-group" role="group" aria-label="${group.label}">
         <strong>${group.label}</strong>${renderReviewButtons(group.id,{groupLabel:group.label})}
@@ -585,6 +579,12 @@ function renderHome(s) {
           ${renderStuckList(stuck.slice(0,3))}
         </section>`:''}
       </div></section>
+    <section class="home-progress" aria-labelledby="home-progress-title">
+      <h2 id="home-progress-title">我的学习进度</h2>
+      <div class="stats-grid">
+        ${[[s.studied,'已学习','book',`共 ${s.reviewTotal} 张卡`],[s.reviewedToday,'今日已复习','check',''],[s.spellingToday,'今日拼写','keyboard','']].map(([n,label,ic,small])=>`<div class="stat"><div class="stat-icon ${ic}">${icon(ic)}</div><div><div class="stat-label">${label}</div><strong>${n}</strong>${small?`<small>${small}</small>`:''}</div></div>`).join('')}
+      </div>
+    </section>
     <div class="home-content">
       <section class="home-modules" aria-labelledby="home-modules-title"><div class="section-title"><h2 id="home-modules-title">学习模块</h2></div><div class="collection-grid">
         ${librarySections.map(([key,title,description,unit,group])=>{

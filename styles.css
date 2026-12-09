@@ -662,17 +662,15 @@ dialog{border:1px solid #e1e6d8;border-radius:18px;padding:33px;width:min(475px,
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
-  padding: 0;
+  padding: 0 0 clamp(18px, 3vw, 26px);
   border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
   background: none;
   overflow: visible;
-  margin-bottom: clamp(20px, 3vw, 30px);
-}
-.home-progress {
   margin-bottom: clamp(18px, 3vw, 30px);
-  padding-bottom: clamp(18px, 3vw, 26px);
-  border-bottom: 1px solid var(--line);
 }
+.home-progress { margin-bottom: clamp(20px, 3vw, 30px); }
 .home-progress .stats-grid { margin: 12px 0 0; }
 .home-review-panel .hero-copy {
   display: flex;
@@ -681,11 +679,12 @@ dialog{border:1px solid #e1e6d8;border-radius:18px;padding:33px;width:min(475px,
   justify-content: space-between;
   gap: 4px 16px;
 }
-.home-review-panel .hero-copy > h2, .home-progress > h1 {
+.home-review-panel .hero-copy > h1, .home-progress > h2 {
   margin: 0;
   font-size: clamp(22px, 3vw, 28px);
   line-height: 1.35;
 }
+.home-review-panel .hero-copy > h1 { color: #294b35; font-weight: 600; }
 .home-review-actions, .home-progress .stats-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
