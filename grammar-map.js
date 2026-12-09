@@ -158,12 +158,12 @@ function renderTimeline({tenseId,showMore,byId,escape,icon}) {
     <section class="panel grammar-map-detail" aria-labelledby="tense-detail-heading">
       <h2 id="tense-detail-heading" tabindex="-1">${selected.title}</h2><p>${selected.description}</p>
       <dl class="tense-steps"><dt>先看时间线索</dt><dd>${escape(clue)}</dd><dt>常见结构</dt><dd>${escape(pattern)}</dd></dl>
-      <div class="tense-example"><div class="guide-example-line"><p lang="en">${escape(selected.en)}</p>${guideAudio(selected.en,{escape,icon})}</div><p>${escape(selected.zh)}</p></div>
+      <div class="tense-example"><div class="guide-example-line"><p lang="en">${escape(selected.en)}</p>${guideExampleAudio(selected.en,{escape,icon})}</div><p>${escape(selected.zh)}</p></div>
       <dl class="tense-steps"><dt>拆开例句看</dt><dd>${escape(breakdown)}</dd><dt>容易混淆</dt><dd>${escape(selected.contrast)}</dd></dl>
       ${byId.has(selected.card)?`<button type="button" class="btn" data-action="detail" data-id="${selected.card}">看完整讲解</button>`:''}
     </section>
   </div>`;
 }
-import {GUIDE_VIEWS, guideAudio, renderPersonGuide} from './grammar-reference.js';
-import {renderClauseGuide} from './grammar-clauses.js';
+import {GUIDE_VIEWS, guideExampleAudio, renderPersonGuide} from './grammar-reference.js?v=study-audio-v2';
+import {renderClauseGuide} from './grammar-clauses.js?v=study-audio-v2';
 

@@ -192,21 +192,31 @@ export function makeQueue(state, { module, ids, now = Date.now(), onlyNew = fals
   let last;
   for (const activity of state.activities) {
     if (activity.type!=='review' || !activity.isNew) continue;
-    last = activity;
-    const identity = reviewIdentity(state,byId.get(activity.itemId) ?? activity.itemId);
-    const firstAt = firstLearned.get(identity);
-    if (firstAt===undefined || activity.at<firstAt) firstLearned.set(identity,activity.at);
+    const entry = byId.get(activity.itemId);
+    if (!entry) continue;
+    last = entry;
+    const kind = kindFor(entry.module);
+    const identity = `${kind}:${reviewIdentity(state,entry)}`;
+    const first = firstLearned.get(identity);
+    if (!first || activity.at<first.at) firstLearned.set(identity,{at:activity.at,kind});
   }
-  const learnedToday = [...firstLearned.values()].filter(at=>localDay(at)===today).length;
-  const allowance = state.settings.newPerDay === 'unlimited'
-    ? candidates.length : Math.max(0, state.settings.newPerDay - learnedToday);
+  const limit = state.settings.newPerDay==='unlimited' ? Infinity : state.settings.newPerDay;
+  const remaining = {word:limit,phrase:limit,grammar:limit};
+  for (const {at,kind} of firstLearned.values()) {
+    if (localDay(at)===today) remaining[kind]--;
+  }
   // Rotate the first module after the most recent new item, including across sessions.
-  const lastModule=byId.get(last?.itemId)?.module;
-  const start=(MODULES.indexOf(lastModule)+1)%MODULES.length;
+  const start=(MODULES.indexOf(last?.module)+1)%MODULES.length;
   const order=[...MODULES.slice(start),...MODULES.slice(0,start)];
-  const buckets=order.map(m=>candidates.filter(e=>e.module===m));
+  const buckets=order.map(module=>({kind:kindFor(module),entries:candidates.filter(e=>e.module===module)}));
   const fresh=[];
-  while(fresh.length<allowance&&buckets.some(b=>b.length))for(const b of buckets){if(b.length&&fresh.length<allowance)fresh.push(b.shift());}
+  while(buckets.some(({kind,entries})=>remaining[kind]>0&&entries.length)) {
+    for (const {kind,entries} of buckets) {
+      if (remaining[kind]<=0 || !entries.length) continue;
+      fresh.push(entries.shift());
+      remaining[kind]--;
+    }
+  }
   return (onlyNew ? fresh : [...due,...fresh]).map(e=>e.id);
 }
 export function stats(state, now = Date.now()) {

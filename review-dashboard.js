@@ -1,4 +1,4 @@
-import {activeEntries, makeQueue, reviewIdentity, reviewProgress} from './core.js?v=shared-review-v1';
+import {activeEntries, makeQueue, reviewIdentity, reviewProgress} from './core.js?v=separate-new-cards-v1';
 import {KLAIRE_REVIEW_TOPICS} from './klaire-review.js';
 
 const topicsById = new Map(KLAIRE_REVIEW_TOPICS.map(topic=>[topic.id,topic]));

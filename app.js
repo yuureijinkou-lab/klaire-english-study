@@ -1,13 +1,13 @@
 import { cloneStudyData, studyUuid, prepareStudyDialog } from './compat.js';
 import { SEED_ENTRIES } from './data.js?v=book2-v1';
-import { SCHEMA_VERSION, STORAGE_KEY, DAY, NEW_PER_DAY_OPTIONS, kindFor, createState, prepareState, validateState, exportObject, activeEntries, isDue, reviewIdentity, reviewProgress, schedule, recordReview, recordSpelling, checkSpelling, makeQueue, stats } from './core.js?v=study-modes-v1';
+import { SCHEMA_VERSION, STORAGE_KEY, DAY, NEW_PER_DAY_OPTIONS, kindFor, createState, prepareState, validateState, exportObject, activeEntries, isDue, reviewIdentity, reviewProgress, schedule, recordReview, recordSpelling, checkSpelling, makeQueue, stats } from './core.js?v=separate-new-cards-v1';
 import { BOOKS, LESSON_MODULES, lessonKey, lessonFields, parseEntryLines, parseLessonText, planLessonImport, planWordImport } from './curriculum.js';
 import { COURSE_PAGES, courseSourcePage, courseHeading, courseLessonText } from './curriculum-ui.js';
 import { KLAIRE_REVIEW_TOPICS } from './klaire-review.js';
-import { REVIEW_SCENES, focusTopicForCard, lastFocusTopic, nextScheduledReview, recentlyStuck } from './review-dashboard.js?v=shared-review-v1';
-import { GRAMMAR_BRANCHES, TENSE_TIMELINES, renderGrammarMap } from './grammar-map.js';
-import { GUIDE_VIEWS, PEOPLE, guideAudio, phonemeAudioUrl, renderPhoneticGuide } from './grammar-reference.js';
-import { CLAUSE_GROUPS } from './grammar-clauses.js';
+import { REVIEW_SCENES, focusTopicForCard, lastFocusTopic, nextScheduledReview, recentlyStuck } from './review-dashboard.js?v=separate-new-cards-v1';
+import { GRAMMAR_BRANCHES, TENSE_TIMELINES, renderGrammarMap } from './grammar-map.js?v=study-audio-v2';
+import { GUIDE_VIEWS, PEOPLE, guideAudio, guideExampleAudio, googlePronunciationButton, phonemeAudioUrl, renderPhoneticGuide } from './grammar-reference.js?v=study-audio-v2';
+import { CLAUSE_GROUPS } from './grammar-clauses.js?v=study-audio-v2';
 import { guidanceForCard, grammarStructureText } from './grammar-guidance.js';
 import { GRAMMAR_BREAKDOWNS } from './grammar-breakdowns.js';
 import { BASIC_WORD_GROUPS } from './basic-words.js';
@@ -131,35 +131,18 @@ const entryTitle=e=>e?.kind==='grammar'?e.title:e?.en||'';
 const entryMeaning=e=>e?.kind==='grammar'?e.explanation:e?.zh||'';
 const lines=text=>esc(text).replace(/\n/g,'<br>');
 const phraseUsage=e=>e.module==='nce1'&&e.sourceNote?`<p class="phrase-usage">${esc(e.sourceNote.split(' 音标为')[0])}</p>`:'';
-const publicEntries = SEED_ENTRIES.filter(entry=>!entry.needsCheck);
-const publicWords = new Set(publicEntries.filter(entry=>kindFor(entry.module)==='word').map(entry=>entry.en.trim().toLowerCase()));
-const publicSpeech = new Set(publicEntries.flatMap(entry=>[
-  kindFor(entry.module)==='phrase' ? entry.en : '',
-  entry.example,
-  ...(entry.wordStudy?.examples||[]).map(pair=>pair.en),
-  ...(entry.examples||[]).map(pair=>pair.en)
-]).filter(text=>text?.trim()).map(text=>text.trim()));
+const publicWords = new Set(SEED_ENTRIES.filter(entry=>!entry.needsCheck&&kindFor(entry.module)==='word').map(entry=>entry.en.trim().toLowerCase()));
 
-function pronunciationLink(text, provider) {
-  const term = text?.trim();
-  if (!term) return '';
-  let url, label;
-  if (provider==='cambridge') {
-    const word = term.toLowerCase();
-    if (!publicWords.has(word)) return '';
-    url = word==='awful' ? new URL('https://dictionary.cambridge.org/pronunciation/english/awful')
-      : new URL(`https://dictionary.cambridge.org/search/english/direct/?datasetsearch=english&q=${encodeURIComponent(word)}`);
-    label = '剑桥发音';
-  } else {
-    if (!publicSpeech.has(term)) return '';
-    url = new URL('https://translate.google.com/');
-    url.search = new URLSearchParams({sl:'en',tl:'zh-CN',text:term,op:'translate'}).toString();
-    label = 'Google 朗读';
-  }
-  return `<a class="text-button" data-pronunciation-link href="${esc(url.href)}" target="_blank" rel="noopener noreferrer" aria-label="${label}（新标签页）">${label}</a>`;
+function cambridgePronunciationLink(text) {
+  const word = text.trim().toLowerCase();
+  if (!publicWords.has(word)) return '';
+  const url = word==='awful' ? 'https://dictionary.cambridge.org/pronunciation/english/awful'
+    : `https://dictionary.cambridge.org/search/english/direct/?datasetsearch=english&q=${encodeURIComponent(word)}`;
+  return `<a class="btn small pronunciation-button" data-pronunciation-link href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="剑桥发音（新标签页）">剑桥发音</a>`;
 }
 
-const cardPronunciationLink = entry => pronunciationLink(entry.en, entry.kind==='word'?'cambridge':'google');
+const cardPronunciationControl = entry => entry.kind==='word' ? cambridgePronunciationLink(entry.en) : googlePronunciationButton(entry.en,esc);
+const exampleAudio = (text,label) => guideExampleAudio(text,{escape:esc,icon,label});
 
 function renderWordCollocations(entry) {
   if(!entry.id.startsWith('usage-word-'))return '';
@@ -173,7 +156,7 @@ const wordPos = entry => partOfSpeechLabel(entry.pos) || partOfSpeechLabel(entry
 function renderExamples(examples) {
   if (!examples.length) return '';
   return `<section class="word-study-box"><h3>例句</h3><ul>${examples.map(({ en, zh }) =>
-    `<li><div>${en ? `<p lang="en">${esc(en)}</p>` : ''}${zh ? `<p class="word-study-meaning">${esc(zh)}</p>` : ''}</div>${en ? `<div class="audio-buttons">${guideAudio(en,{escape:esc,icon})}${pronunciationLink(en,'google')}</div>` : ''}</li>`
+    `<li><div>${en ? `<p lang="en">${esc(en)}</p>` : ''}${zh ? `<p class="word-study-meaning">${esc(zh)}</p>` : ''}</div>${en ? exampleAudio(en) : ''}</li>`
   ).join('')}</ul></section>`;
 }
 
@@ -389,7 +372,7 @@ function renderLibraryIndex(module,entries,limit) {
 }
 
 function renderGrammarBreakdown(example) {
-  const audio=guideAudio(example.en,{escape:esc,icon,label:'拆句例句'});
+  const audio=exampleAudio(example.en,'拆句例句');
   return `<section class="grammar-breakdown">
     <h3>逐句拆解</h3>
     <div class="breakdown-example"><div><p lang="en">${esc(example.en)}</p><p>${esc(example.zh)}</p></div>${audio}</div>
@@ -399,7 +382,7 @@ function renderGrammarBreakdown(example) {
 }
 function renderGrammarExample(e, i) {
   const {en,zh}=e.examples[i];
-  return `<div class="grammar-example"><div><p lang="en">${esc(en)}</p><p>${esc(zh)}</p></div><div class="audio-buttons"><button type="button" class="sound-button" data-action="speak" data-id="${esc(e.id)}" data-example="${i}" aria-label="朗读例句 ${i+1}">${icon('speaker')}</button><button type="button" class="slow-button" data-action="speak-slow" data-id="${esc(e.id)}" data-example="${i}" aria-label="慢速朗读例句 ${i+1}">慢速</button>${pronunciationLink(en,'google')}</div></div>`;
+  return `<div class="grammar-example"><div><p lang="en">${esc(en)}</p><p>${esc(zh)}</p></div><div class="audio-buttons"><button type="button" class="sound-button" data-action="speak" data-id="${esc(e.id)}" data-example="${i}" aria-label="朗读例句 ${i+1}">${icon('speaker')}</button><button type="button" class="slow-button" data-action="speak-slow" data-id="${esc(e.id)}" data-example="${i}" aria-label="慢速朗读例句 ${i+1}">慢速</button>${googlePronunciationButton(en,esc)}</div></div>`;
 }
 function grammarExplanation(e, summary='') {
   const guide=guidanceForCard(e.id);
@@ -511,7 +494,7 @@ function renderReviewScenes() {
       <ul>${scene.lines.map((line,index)=>`<li><div class="review-scene-text">
         <span class="review-scene-role">${esc(line.role)}</span><p lang="en">${esc(line.en)}</p>${sceneView.bilingual?`<p class="subtle">${esc(line.zh)}</p>`:''}</div>
         <div class="review-scene-audio"><button class="sound-button" data-action="scene-speak" data-scene="${scene.id}" data-index="${index}" aria-label="朗读第 ${index+1} 句">${icon('speaker')}</button>
-          <button class="slow-button" data-action="scene-speak" data-scene="${scene.id}" data-index="${index}" data-slow="true" aria-label="慢速朗读第 ${index+1} 句">慢速</button></div></li>`).join('')}</ul>
+          <button class="slow-button" data-action="scene-speak" data-scene="${scene.id}" data-index="${index}" data-slow="true" aria-label="慢速朗读第 ${index+1} 句">慢速</button>${googlePronunciationButton(line.en,esc)}</div></li>`).join('')}</ul>
       ${sceneView.bilingual?`<aside class="scene-tip"><strong>常用说法</strong><p>${esc(scene.tip)}</p></aside>`:''}
     </section>
     ${sceneView.bilingual&&study?renderSceneStudy(study):''}`;
@@ -532,7 +515,7 @@ function renderSceneStudy(group) {
     </div>`:''}
     <div class="scene-study-contrasts">${group.contrasts.map(({title,card,examples},index)=>`<details ${index===0?'open':''}>
       <summary>${esc(title)}</summary>
-      <ul>${examples.map(([en,zh,why])=>`<li><div><strong lang="en">${esc(en)}</strong><span>${esc(zh)}</span><p>${esc(why)}</p></div>${guideAudio(en,{escape:esc,icon})}</li>`).join('')}</ul>
+      <ul>${examples.map(([en,zh,why])=>`<li><div><strong lang="en">${esc(en)}</strong><span>${esc(zh)}</span><p>${esc(why)}</p></div>${exampleAudio(en)}</li>`).join('')}</ul>
       ${available.has(card)?`<button type="button" class="text-button" data-action="detail" data-id="${card}">查看相关语法卡 ${icon('chevron')}</button>`:''}
     </details>`).join('')}</div>
   </section>`;
@@ -707,9 +690,9 @@ function renderLibraryResults() {
 }
 function entryCard(e) {
   return `<article class="entry-card ${e.needsCheck?'needs-check':''}"><div class="entry-top"><span>${statusOf(e)} ${e.lessonNumber?`<span class="tag">第${e.lessonNumber}课</span>`:''}</span><button class="icon-button favorite ${e.favorite?'selected':''}" data-action="favorite" data-id="${e.id}" aria-pressed="${e.favorite}" aria-label="${e.favorite?'取消收藏':'收藏'} ${esc(e.en)}">${icon('star')}</button></div>
-    <button class="entry-title" data-action="detail" data-id="${e.id}">${esc(e.en)}</button><div class="ipa">/${esc(e.ipa)||'待补充'}/ <small>${esc(e.pos)}</small></div><p class="entry-meaning">${esc(e.zh)}</p>${phraseUsage(e)}<div class="entry-example"><p lang="en">${esc(e.example)}</p><span>${esc(e.exampleZh)}</span></div>
+    <button class="entry-title" data-action="detail" data-id="${e.id}">${esc(e.en)}</button><div class="ipa">/${esc(e.ipa)||'待补充'}/ <small>${esc(e.pos)}</small></div><p class="entry-meaning">${esc(e.zh)}</p>${phraseUsage(e)}<div class="entry-example"><p lang="en">${esc(e.example)}</p><span>${esc(e.exampleZh)}</span>${e.example?.trim()!==e.en.trim()?googlePronunciationButton(e.example,esc):''}</div>
     ${e.notes?`<div class="note-preview">${icon('edit')}<span>${esc(e.notes)}</span></div>`:''}${e.needsCheck?`<p class="check-preview">${icon('flag')} ${esc(e.sourceNote)}</p>`:''}
-    <div class="entry-footer"><div class="audio-buttons"><button class="sound-button" data-action="speak" data-id="${e.id}" aria-label="朗读 ${esc(e.en)}">${icon('speaker')}</button><button class="slow-button" data-action="speak-slow" data-id="${e.id}" aria-label="慢速朗读 ${esc(e.en)}">慢速</button>${cardPronunciationLink(e)}</div><button class="text-button muted" data-action="edit" data-id="${e.id}">${icon('edit')} 备注 / 编辑</button></div></article>`;
+    <div class="entry-footer"><div class="audio-buttons"><button class="sound-button" data-action="speak" data-id="${e.id}" aria-label="朗读 ${esc(e.en)}">${icon('speaker')}</button><button class="slow-button" data-action="speak-slow" data-id="${e.id}" aria-label="慢速朗读 ${esc(e.en)}">慢速</button>${cardPronunciationControl(e)}</div><button class="text-button muted" data-action="edit" data-id="${e.id}">${icon('edit')} 备注 / 编辑</button></div></article>`;
 }
 
 function reviewPlan(module, scopedIds, mode='due') {
@@ -814,8 +797,8 @@ function renderPractice() {
       ${s.mode==='review'?`<div class="direction-switch" role="group" aria-label="回忆方向"><button data-action="direction" data-value="en-zh" class="${!reverse?'active':''}" aria-pressed="${!reverse}">看英文想中文</button><button data-action="direction" data-value="zh-en" class="${reverse?'active':''}" aria-pressed="${reverse}">看中文想英文</button></div>`:''}
       <article class="flashcard ${s.mode==='review'?'recall-card':''} ${s.flipped||s.answered?'revealed':''}"><h1 id="review-card-heading" tabindex="-1" class="flash-term ${reverse||s.mode==='spelling'?'chinese':''}" lang="${reverse||s.mode==='spelling'?'zh-CN':'en'}">${esc(s.mode==='spelling'||reverse?e.zh:e.en)}</h1>
       ${s.mode==='review'&&!reverse&&e.ipa?`<p class="flash-ipa">/${esc(e.ipa)}/</p>`:''}
-      ${s.mode==='review'?`<div class="flash-sounds"><button class="btn round" data-action="speak" data-id="${e.id}" aria-label="听当前内容的发音">${icon('speaker')}</button><button class="text-button muted" data-action="speak-slow" data-id="${e.id}">慢速${reverse&&!s.flipped?'提示':''}</button>${!reverse||s.flipped?cardPronunciationLink(e):''}</div>${s.flipped?renderRecallAnswer(e,reverse):`<p class="recall-hint">回忆后点击“查看答案”。</p><button class="btn primary reveal-button" data-action="flip">${icon('eye')} 查看答案 <kbd>空格</kbd></button>`}`:
-      `<form id="spelling-form" class="spelling-form"><label class="sr-only" for="spelling-input">输入英文拼写</label><input id="spelling-input" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="在这里写下英文…" maxlength="500" value="${esc(s.input)}" ${s.answered?'disabled':''} required>${s.answered?`<div class="spelling-result ${s.correct?'correct':'incorrect'}" role="status">${icon(s.correct?'check':'refresh')} ${s.correct?'拼写正确。':'拼写错误，正确答案如下。'}</div><h2 class="spelling-answer" lang="en">${esc(e.en)}</h2><p class="ipa">/${esc(e.ipa)||'待补充'}/</p><div class="flash-sounds"><button type="button" class="btn round" data-action="speak" data-id="${e.id}" aria-label="朗读正确拼写">${icon('speaker')}</button><button type="button" class="text-button muted" data-action="speak-slow" data-id="${e.id}">慢速</button></div><p class="example-en" lang="en">${esc(e.example)}</p><p class="example-zh">${esc(e.exampleZh)}</p><button type="button" class="btn primary" data-action="next-spelling">${s.index+1===s.ids.length?'查看本次结果':'下一个'} ${icon('arrow')}</button>`:`<button type="submit" class="btn primary">检查拼写 ${icon('check')}</button><button type="button" class="text-button muted" data-action="skip-spelling">不知道，看看答案</button>`}</form>`}
+      ${s.mode==='review'?`<div class="flash-sounds"><button class="btn round" data-action="speak" data-id="${e.id}" aria-label="听当前内容的发音">${icon('speaker')}</button><button class="text-button muted" data-action="speak-slow" data-id="${e.id}">慢速${reverse&&!s.flipped?'提示':''}</button>${!reverse||s.flipped?cardPronunciationControl(e):''}</div>${s.flipped?renderRecallAnswer(e,reverse):`<p class="recall-hint">回忆后点击“查看答案”。</p><button class="btn primary reveal-button" data-action="flip">${icon('eye')} 查看答案 <kbd>空格</kbd></button>`}`:
+      `<form id="spelling-form" class="spelling-form"><label class="sr-only" for="spelling-input">输入英文拼写</label><input id="spelling-input" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="在这里写下英文…" maxlength="500" value="${esc(s.input)}" ${s.answered?'disabled':''} required>${s.answered?`<div class="spelling-result ${s.correct?'correct':'incorrect'}" role="status">${icon(s.correct?'check':'refresh')} ${s.correct?'拼写正确。':'拼写错误，正确答案如下。'}</div><h2 class="spelling-answer" lang="en">${esc(e.en)}</h2><p class="ipa">/${esc(e.ipa)||'待补充'}/</p><div class="flash-sounds"><button type="button" class="btn round" data-action="speak" data-id="${e.id}" aria-label="朗读正确拼写">${icon('speaker')}</button><button type="button" class="text-button muted" data-action="speak-slow" data-id="${e.id}">慢速</button>${cardPronunciationControl(e)}</div>${renderExamples(studyExamples(e))}<button type="button" class="btn primary" data-action="next-spelling">${s.index+1===s.ids.length?'查看本次结果':'下一个'} ${icon('arrow')}</button>`:`<button type="submit" class="btn primary">检查拼写 ${icon('check')}</button><button type="button" class="text-button muted" data-action="skip-spelling">不知道，看看答案</button>`}</form>`}
       </article>
       ${s.mode==='review'&&s.flipped?`${reviewRatings(e)}${renderRecallExtras(e,s)}`:''}
       ${s.mode==='spelling'?'<p class="practice-footnote">从当前筛选范围随机抽取最多 10 个单词，拼写成绩单独统计。</p>':''}
@@ -834,7 +817,7 @@ function extraReviewCards(entry,session) {
   const candidates=makeQueue(state,{ids:session.scope,onlyNew:session.reviewMode==='new',onlyDue:['due','early'].includes(session.reviewMode),includeUpcoming:session.reviewMode==='early'});
   const visibleIds=new Set([...candidates,...session.ids]);
   const identities=new Set(session.ids.map(id=>reviewIdentity(state,id)));
-  const isNew=id=>!reviewProgress(state,id);
+  const isNew=id=>findEntry(id)?.kind==='word'&&!reviewProgress(state,id);
   let newSlots=candidates.filter(isNew).length-session.ids.slice(session.index).filter(isNew).length;
   return relatedReviewIds(entry,state.entries.filter(card=>visibleIds.has(card.id)),session.ids).filter(id=>{
     const identity=reviewIdentity(state,id);
@@ -900,7 +883,7 @@ function renderSettings(s) {
       </div>
     </section>
     <div class="settings-grid"><section class="panel settings-panel"><div class="panel-heading">${icon('sprout')}<div><h2>学习偏好</h2><p>设置每日新内容数量和回忆方向。</p></div></div>
-      <label class="setting-row"><span><strong>每日新卡数量</strong><small>单词、短语和语法共用。复习旧卡不限数量。</small></span><select data-setting="newPerDay">${NEW_PER_DAY_OPTIONS.map(option=>`<option value="${option}" ${state.settings.newPerDay===option?'selected':''}>${option==='unlimited'?'无限制':`${option} 张 / 天`}</option>`).join('')}</select></label>
+      <label class="setting-row"><span><strong>每类每日新卡数量</strong><small>单词、短语、语法各自计算。复习旧卡不限数量。</small></span><select data-setting="newPerDay">${NEW_PER_DAY_OPTIONS.map(option=>`<option value="${option}" ${state.settings.newPerDay===option?'selected':''}>${option==='unlimited'?'无限制':`${option} 张 / 天`}</option>`).join('')}</select></label>
       <label class="setting-row"><span><strong>默认回忆方向</strong><small>单词、短语可切换；语法采用知识点回忆。</small></span><select data-setting="direction"><option value="en-zh" ${state.settings.direction==='en-zh'?'selected':''}>看英文想中文</option><option value="zh-en" ${state.settings.direction==='zh-en'?'selected':''}>看中文想英文</option></select></label>
       <div class="setting-note">${icon('info')}“记住了”按1、3、7、14、30天递进；“模糊”次日复习，“忘了”10分钟后复习并重置间隔。</div>
     </section><section class="panel settings-panel"><div class="panel-heading">${icon('speaker')}<div><h2>发音与口音</h2><p>音标统一显示英式；朗读可以切换。</p></div></div>
@@ -935,7 +918,7 @@ function detail(id) {
     <dt>资料来源</dt><dd>${esc(e.source)}${e.sourceNote&&!collocations?`<p class="${e.needsCheck?'warning-text':''}">${esc(e.sourceNote)}</p>`:''}</dd></dl>`;
   openModal(`<span class="eyebrow">${modules[e.module].eyebrow}</span><h2 id="dialog-title" class="detail-term" lang="en">${esc(e.en)}</h2>
     <div class="detail-line${isWord?' word-meta':''}">${e.ipa ? `<span class="ipa">/${esc(e.ipa)}/</span>` : ''}${pos ? `<span>${esc(pos)}</span>` : ''}${statusOf(e)}</div>
-    <div class="button-row">${cardPronunciationLink(e)}<button type="button" class="btn small" data-action="speak" data-id="${e.id}">${icon('speaker')} 朗读</button><button type="button" class="btn small" data-action="speak-slow" data-id="${e.id}">慢速</button></div>
+    <div class="button-row"><button type="button" class="btn small" data-action="speak" data-id="${e.id}">${icon('speaker')} 朗读</button><button type="button" class="btn small" data-action="speak-slow" data-id="${e.id}">慢速</button>${cardPronunciationControl(e)}</div>
     <h3 class="detail-meaning">${esc(e.zh)}</h3>
     ${renderExamples(studyExamples(e))}
     ${collocations}${isWord ? renderRelatedWords(e) : ''}
@@ -1392,6 +1375,12 @@ document.addEventListener('click',event=>{
   }
   else if(action==='phoneme-speak')playPhoneme(b.dataset.sound);
   else if(action==='guide-speak'&&b.dataset.text)speak(b.dataset.text,b.dataset.slow==='true');
+  else if(action==='google-speak'&&b.dataset.text?.trim()){
+    stopPhoneme();
+    stopSpeech();
+    const params=new URLSearchParams({sl:'en',tl:'zh-CN',text:b.dataset.text.trim(),op:'translate'});
+    window.open(`https://translate.google.com/?${params}`,'_blank','noopener,noreferrer');
+  }
   else if(action==='open-study-scene'&&ui.page==='words'&&STUDY_WORD_GROUPS.some(group=>group.id===b.dataset.scene)){
     sceneView.id=b.dataset.scene;
     sceneView.bilingual=true;

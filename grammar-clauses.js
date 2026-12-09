@@ -1,4 +1,4 @@
-import {guideAudio} from './grammar-reference.js';
+import {guideExampleAudio} from './grammar-reference.js?v=study-audio-v2';
 
 export const CLAUSE_GROUPS = [
   {id:'noun', title:'名词性从句', clue:'整段话占了一个名词位置。', items:[
@@ -81,7 +81,7 @@ export function renderClauseGuide({clauseId,byId,escape,icon}) {
         const marked=pos<0?escape(item.en):`${escape(item.en.slice(0,pos))}<mark>${escape(item.part)}</mark>${escape(item.en.slice(pos+item.part.length))}`;
         return `<details class="clause-detail" ${index===0?'open':''}><summary>${item.title}<small>${item.role}</small></summary>
           <div class="clause-body"><p><strong>常见结构</strong> ${item.pattern}</p>
-            <div class="tense-example"><div class="guide-example-line"><p lang="en">${marked}</p>${guideAudio(item.en,controls)}</div><p>${item.zh}</p></div>
+            <div class="tense-example"><div class="guide-example-line"><p lang="en">${marked}</p>${guideExampleAudio(item.en,controls)}</div><p>${item.zh}</p></div>
             <p><strong>拆句看</strong> ${item.analysis}</p><p><strong>易混点</strong> ${item.trap}</p>
             ${byId.has(item.card)?`<button type="button" class="btn" data-action="detail" data-id="${item.card}">打开对应复习卡</button>`:''}
           </div></details>`;

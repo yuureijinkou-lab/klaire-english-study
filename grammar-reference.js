@@ -53,6 +53,15 @@ export function guideAudio(text,{escape,icon,slow=false,label=text}) {
   return `<button type="button" class="sound-button guide-audio" data-action="guide-speak" data-text="${escape(text)}" data-slow="${slow}" aria-label="朗读 ${escape(label)}">${icon('speaker')}</button>`;
 }
 
+export function googlePronunciationButton(text, escape) {
+  if (!text?.trim()) return '';
+  return `<button type="button" class="btn small pronunciation-button" data-action="google-speak" data-text="${escape(text)}" title="在新标签页用 Google 翻译朗读这一句">Google 朗读</button>`;
+}
+
+export function guideExampleAudio(text, controls) {
+  return `<div class="audio-buttons">${guideAudio(text,controls)}${googlePronunciationButton(text,controls.escape)}</div>`;
+}
+
 function guideWord(text, controls) {
   if (!text) return '<span class="subtle">这个位置通常改用完整说法</span>';
   return `<span class="guide-word"><strong lang="en">${text}</strong><span class="ipa">/${pronunciation[text]}/</span>${guideAudio(text,controls)}</span>`;
@@ -96,9 +105,9 @@ export function renderPersonGuide({personId,byId,escape,icon}) {
       <section class="panel guide-panel"><h3 id="person-detail-heading" tabindex="-1">${person.title}的代词怎么变</h3><dl class="guide-forms">${formNames.map(([label,tip],index)=>`<div><dt>${label}</dt><dd>${guideWord(person.forms[index],controls)}<small>${tip}</small></dd></div>`).join('')}</dl></section>
       <section class="panel guide-panel"><h3>${person.title}搭配的动词</h3><dl class="guide-forms">${[
         ['现在的 be',person.be],['过去的 be',person.was],['一般现在时肯定句',person.verb],['have 的现在形式',person.have],['疑问或否定用',person.ask]
-      ].map(([label,form])=>`<div><dt>${label}</dt><dd>${guideWord(form,controls)}</dd></div>`).join('')}</dl><h3>放进句子</h3><ul class="guide-example-list">${examples.map(([en,zh])=>`<li><span><strong lang="en">${en}</strong><small>${zh}</small></span>${guideAudio(en,controls)}</li>`).join('')}</ul></section>
+      ].map(([label,form])=>`<div><dt>${label}</dt><dd>${guideWord(form,controls)}</dd></div>`).join('')}</dl><h3>放进句子</h3><ul class="guide-example-list">${examples.map(([en,zh])=>`<li><span><strong lang="en">${en}</strong><small>${zh}</small></span>${guideExampleAudio(en,controls)}</li>`).join('')}</ul></section>
     </div>
-    <section class="panel guide-panel"><h3>用 she 这一行看懂五种用法</h3><ol class="person-examples">${formExamples.map(([before,marked,zh,tip,after=''],index)=>`<li><div><strong>${formNames[index][0]}</strong><div lang="en">${before}<mark>${marked}</mark>${after}</div><p>${zh} ${tip}</p></div>${guideAudio(before+marked+after,controls)}</li>`).join('')}</ol></section>
+    <section class="panel guide-panel"><h3>用 she 这一行看懂五种用法</h3><ol class="person-examples">${formExamples.map(([before,marked,zh,tip,after=''],index)=>`<li><div><strong>${formNames[index][0]}</strong><div lang="en">${before}<mark>${marked}</mark>${after}</div><p>${zh} ${tip}</p></div>${guideExampleAudio(before+marked+after,controls)}</li>`).join('')}</ol></section>
     <section class="panel guide-panel"><h3>最容易弄混的地方</h3><ul class="guide-notes">
       <li><strong>he／she／it</strong> 在一般现在时肯定句里常配 <span lang="en">works、has、does</span>。普通名词单数如 <span lang="en">my brother</span> 也按这个规则。</li>
       <li><span lang="en">He works here. → Does he work here? → He doesn’t work here.</span> 加了 <span lang="en">does</span> 后，后面写 <span lang="en">work</span>。</li>
