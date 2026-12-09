@@ -133,16 +133,25 @@ const lines=text=>esc(text).replace(/\n/g,'<br>');
 const phraseUsage=e=>e.module==='nce1'&&e.sourceNote?`<p class="phrase-usage">${esc(e.sourceNote.split(' 音标为')[0])}</p>`:'';
 const publicWords = new Set(SEED_ENTRIES.filter(entry=>!entry.needsCheck&&kindFor(entry.module)==='word').map(entry=>entry.en.trim().toLowerCase()));
 
+function cambridgePronunciationUrl(word) {
+  return word==='awful' ? 'https://dictionary.cambridge.org/pronunciation/english/awful'
+    : `https://dictionary.cambridge.org/search/english/direct/?datasetsearch=english&q=${encodeURIComponent(word)}`;
+}
+
 function cambridgePronunciationLink(text) {
   const word = text.trim().toLowerCase();
   if (!publicWords.has(word)) return '';
-  const url = word==='awful' ? 'https://dictionary.cambridge.org/pronunciation/english/awful'
-    : `https://dictionary.cambridge.org/search/english/direct/?datasetsearch=english&q=${encodeURIComponent(word)}`;
-  return `<a class="btn small pronunciation-button" data-pronunciation-link href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="剑桥发音（新标签页）">剑桥发音</a>`;
+  return `<a class="btn small pronunciation-button" data-pronunciation-link href="${esc(cambridgePronunciationUrl(word))}" target="_blank" rel="noopener noreferrer" aria-label="剑桥发音 ${esc(text)}（新标签页）">剑桥发音</a>`;
 }
 
 const cardPronunciationControl = entry => entry.kind==='word' ? cambridgePronunciationLink(entry.en) : googlePronunciationButton(entry.en,esc);
+const slowPronunciationButton = (entry, hint=false) => `<button type="button" class="btn small pronunciation-button" data-action="speak-slow" data-id="${esc(entry.id)}" aria-label="${hint?'慢速提示':`慢速朗读 ${esc(entry.en)}`}">慢速${hint?'提示':''}</button>`;
 const exampleAudio = (text,label) => guideExampleAudio(text,{escape:esc,icon,label});
+
+function relatedAudio(text) {
+  if (/\s/.test(text) && /[.!?…]$/.test(text)) return exampleAudio(text);
+  return `<div class="audio-buttons">${guideAudio(text,{escape:esc,icon})}<button type="button" class="btn small pronunciation-button" data-action="cambridge-speak" data-text="${esc(text)}" aria-label="剑桥发音 ${esc(text)}（新标签页）">剑桥发音</button></div>`;
+}
 
 function renderWordCollocations(entry) {
   if(!entry.id.startsWith('usage-word-'))return '';
@@ -164,7 +173,7 @@ function renderRelatedWords(entry, session) {
   const links = entry.wordStudy?.related || [];
   if (!links.length) return '';
   const matchCount = session ? extraReviewCards(entry,session).length : 0;
-  const list = rows => `<ul>${rows.map(({ en, zh }) => `<li><div><strong lang="en">${esc(en)}</strong><p class="word-study-meaning">${esc(zh)}</p></div>${guideAudio(en,{escape:esc,icon})}</li>`).join('')}</ul>`;
+  const list = rows => `<ul>${rows.map(({ en, zh }) => `<li><div><strong lang="en">${esc(en)}</strong><p class="word-study-meaning">${esc(zh)}</p></div>${relatedAudio(en)}</li>`).join('')}</ul>`;
   const more = session && links.length > 1;
   return `<section class="word-study-box"><div class="word-study-heading"><h3>相关词</h3>
     ${matchCount ? `<button type="button" class="btn small" data-action="review-related" aria-label="把 ${matchCount} 张同义项的词卡加入本轮">加入本轮 · ${matchCount} 张</button>` : ''}</div>
@@ -692,7 +701,7 @@ function entryCard(e) {
   return `<article class="entry-card ${e.needsCheck?'needs-check':''}"><div class="entry-top"><span>${statusOf(e)} ${e.lessonNumber?`<span class="tag">第${e.lessonNumber}课</span>`:''}</span><button class="icon-button favorite ${e.favorite?'selected':''}" data-action="favorite" data-id="${e.id}" aria-pressed="${e.favorite}" aria-label="${e.favorite?'取消收藏':'收藏'} ${esc(e.en)}">${icon('star')}</button></div>
     <button class="entry-title" data-action="detail" data-id="${e.id}">${esc(e.en)}</button><div class="ipa">/${esc(e.ipa)||'待补充'}/ <small>${esc(e.pos)}</small></div><p class="entry-meaning">${esc(e.zh)}</p>${phraseUsage(e)}<div class="entry-example"><p lang="en">${esc(e.example)}</p><span>${esc(e.exampleZh)}</span>${e.example?.trim()!==e.en.trim()?googlePronunciationButton(e.example,esc):''}</div>
     ${e.notes?`<div class="note-preview">${icon('edit')}<span>${esc(e.notes)}</span></div>`:''}${e.needsCheck?`<p class="check-preview">${icon('flag')} ${esc(e.sourceNote)}</p>`:''}
-    <div class="entry-footer"><div class="audio-buttons"><button class="sound-button" data-action="speak" data-id="${e.id}" aria-label="朗读 ${esc(e.en)}">${icon('speaker')}</button><button class="slow-button" data-action="speak-slow" data-id="${e.id}" aria-label="慢速朗读 ${esc(e.en)}">慢速</button>${cardPronunciationControl(e)}</div><button class="text-button muted" data-action="edit" data-id="${e.id}">${icon('edit')} 备注 / 编辑</button></div></article>`;
+    <div class="entry-footer"><div class="audio-buttons"><button class="sound-button" data-action="speak" data-id="${e.id}" aria-label="朗读 ${esc(e.en)}">${icon('speaker')}</button>${cardPronunciationControl(e)}${slowPronunciationButton(e)}</div><button class="text-button muted" data-action="edit" data-id="${e.id}">${icon('edit')} 备注 / 编辑</button></div></article>`;
 }
 
 function reviewPlan(module, scopedIds, mode='due') {
@@ -797,8 +806,8 @@ function renderPractice() {
       ${s.mode==='review'?`<div class="direction-switch" role="group" aria-label="回忆方向"><button data-action="direction" data-value="en-zh" class="${!reverse?'active':''}" aria-pressed="${!reverse}">看英文想中文</button><button data-action="direction" data-value="zh-en" class="${reverse?'active':''}" aria-pressed="${reverse}">看中文想英文</button></div>`:''}
       <article class="flashcard ${s.mode==='review'?'recall-card':''} ${s.flipped||s.answered?'revealed':''}"><h1 id="review-card-heading" tabindex="-1" class="flash-term ${reverse||s.mode==='spelling'?'chinese':''}" lang="${reverse||s.mode==='spelling'?'zh-CN':'en'}">${esc(s.mode==='spelling'||reverse?e.zh:e.en)}</h1>
       ${s.mode==='review'&&!reverse&&e.ipa?`<p class="flash-ipa">/${esc(e.ipa)}/</p>`:''}
-      ${s.mode==='review'?`<div class="flash-sounds"><button class="btn round" data-action="speak" data-id="${e.id}" aria-label="听当前内容的发音">${icon('speaker')}</button><button class="text-button muted" data-action="speak-slow" data-id="${e.id}">慢速${reverse&&!s.flipped?'提示':''}</button>${!reverse||s.flipped?cardPronunciationControl(e):''}</div>${s.flipped?renderRecallAnswer(e,reverse):`<p class="recall-hint">回忆后点击“查看答案”。</p><button class="btn primary reveal-button" data-action="flip">${icon('eye')} 查看答案 <kbd>空格</kbd></button>`}`:
-      `<form id="spelling-form" class="spelling-form"><label class="sr-only" for="spelling-input">输入英文拼写</label><input id="spelling-input" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="在这里写下英文…" maxlength="500" value="${esc(s.input)}" ${s.answered?'disabled':''} required>${s.answered?`<div class="spelling-result ${s.correct?'correct':'incorrect'}" role="status">${icon(s.correct?'check':'refresh')} ${s.correct?'拼写正确。':'拼写错误，正确答案如下。'}</div><h2 class="spelling-answer" lang="en">${esc(e.en)}</h2><p class="ipa">/${esc(e.ipa)||'待补充'}/</p><div class="flash-sounds"><button type="button" class="btn round" data-action="speak" data-id="${e.id}" aria-label="朗读正确拼写">${icon('speaker')}</button><button type="button" class="text-button muted" data-action="speak-slow" data-id="${e.id}">慢速</button>${cardPronunciationControl(e)}</div>${renderExamples(studyExamples(e))}<button type="button" class="btn primary" data-action="next-spelling">${s.index+1===s.ids.length?'查看本次结果':'下一个'} ${icon('arrow')}</button>`:`<button type="submit" class="btn primary">检查拼写 ${icon('check')}</button><button type="button" class="text-button muted" data-action="skip-spelling">不知道，看看答案</button>`}</form>`}
+      ${s.mode==='review'?`<div class="flash-sounds"><button class="btn round" data-action="speak" data-id="${e.id}" aria-label="听当前内容的发音">${icon('speaker')}</button>${!reverse||s.flipped?cardPronunciationControl(e):''}${slowPronunciationButton(e,reverse&&!s.flipped)}</div>${s.flipped?renderRecallAnswer(e,reverse):`<p class="recall-hint">回忆后点击“查看答案”。</p><button class="btn primary reveal-button" data-action="flip">${icon('eye')} 查看答案 <kbd>空格</kbd></button>`}`:
+      `<form id="spelling-form" class="spelling-form"><label class="sr-only" for="spelling-input">输入英文拼写</label><input id="spelling-input" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="在这里写下英文…" maxlength="500" value="${esc(s.input)}" ${s.answered?'disabled':''} required>${s.answered?`<div class="spelling-result ${s.correct?'correct':'incorrect'}" role="status">${icon(s.correct?'check':'refresh')} ${s.correct?'拼写正确。':'拼写错误，正确答案如下。'}</div><h2 class="spelling-answer" lang="en">${esc(e.en)}</h2><p class="ipa">/${esc(e.ipa)||'待补充'}/</p><div class="flash-sounds"><button type="button" class="btn round" data-action="speak" data-id="${e.id}" aria-label="朗读正确拼写">${icon('speaker')}</button>${cardPronunciationControl(e)}${slowPronunciationButton(e)}</div>${renderExamples(studyExamples(e))}<button type="button" class="btn primary" data-action="next-spelling">${s.index+1===s.ids.length?'查看本次结果':'下一个'} ${icon('arrow')}</button>`:`<button type="submit" class="btn primary">检查拼写 ${icon('check')}</button><button type="button" class="text-button muted" data-action="skip-spelling">不知道，看看答案</button>`}</form>`}
       </article>
       ${s.mode==='review'&&s.flipped?`${reviewRatings(e)}${renderRecallExtras(e,s)}`:''}
       ${s.mode==='spelling'?'<p class="practice-footnote">从当前筛选范围随机抽取最多 10 个单词，拼写成绩单独统计。</p>':''}
@@ -918,7 +927,7 @@ function detail(id) {
     <dt>资料来源</dt><dd>${esc(e.source)}${e.sourceNote&&!collocations?`<p class="${e.needsCheck?'warning-text':''}">${esc(e.sourceNote)}</p>`:''}</dd></dl>`;
   openModal(`<span class="eyebrow">${modules[e.module].eyebrow}</span><h2 id="dialog-title" class="detail-term" lang="en">${esc(e.en)}</h2>
     <div class="detail-line${isWord?' word-meta':''}">${e.ipa ? `<span class="ipa">/${esc(e.ipa)}/</span>` : ''}${pos ? `<span>${esc(pos)}</span>` : ''}${statusOf(e)}</div>
-    <div class="button-row"><button type="button" class="btn small" data-action="speak" data-id="${e.id}">${icon('speaker')} 朗读</button><button type="button" class="btn small" data-action="speak-slow" data-id="${e.id}">慢速</button>${cardPronunciationControl(e)}</div>
+    <div class="button-row"><button type="button" class="btn small pronunciation-button" data-action="speak" data-id="${e.id}">${icon('speaker')} 朗读</button>${cardPronunciationControl(e)}${slowPronunciationButton(e)}</div>
     <h3 class="detail-meaning">${esc(e.zh)}</h3>
     ${renderExamples(studyExamples(e))}
     ${collocations}${isWord ? renderRelatedWords(e) : ''}
@@ -1375,6 +1384,11 @@ document.addEventListener('click',event=>{
   }
   else if(action==='phoneme-speak')playPhoneme(b.dataset.sound);
   else if(action==='guide-speak'&&b.dataset.text)speak(b.dataset.text,b.dataset.slow==='true');
+  else if(action==='cambridge-speak'&&b.dataset.text?.trim()){
+    stopPhoneme();
+    stopSpeech();
+    window.open(cambridgePronunciationUrl(b.dataset.text.trim().toLowerCase()),'_blank','noopener,noreferrer');
+  }
   else if(action==='google-speak'&&b.dataset.text?.trim()){
     stopPhoneme();
     stopSpeech();
