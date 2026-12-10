@@ -1,0 +1,10 @@
+{
+  "name": "Klaire’s English",
+  "short_name": "Klaire’s English",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "icons": [
+    { "src": "./apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}
