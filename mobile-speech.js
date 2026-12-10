@@ -1,4 +1,4 @@
-export function createMobileSpeech(onFailure) {
+export function createMobileSpeech(onFailure, onPlaying = () => {}) {
   let context, worker, pending, playing;
   let sequence = 0;
 
@@ -9,7 +9,7 @@ export function createMobileSpeech(onFailure) {
     if (!request || pending !== request) return;
     clearTimeout(request.timeout);
     pending = undefined;
-    onFailure(request.text, request.slow);
+    request.onFailure(request.text, request.slow);
   }
 
   async function receive({ data }) {
@@ -20,17 +20,24 @@ export function createMobileSpeech(onFailure) {
       const buffer = await context.decodeAudioData(data.wav);
       await request.resumed;
       if (pending !== request) return;
+      if (context.state !== 'running') await context.resume();
+      if (pending !== request) return;
+      if (context.state !== 'running') { fail(request); return; }
       const audio = context.createBufferSource();
       audio.buffer = buffer;
       audio.connect(context.destination);
       audio.onended = () => {
         audio.disconnect();
-        if (playing === audio) playing = undefined;
+        if (playing === audio) {
+          playing = undefined;
+          onPlaying(false);
+        }
       };
       audio.start();
       playing = audio;
       clearTimeout(request.timeout);
       pending = undefined;
+      onPlaying(true);
     } catch {
       fail(request);
     }
@@ -54,8 +61,12 @@ export function createMobileSpeech(onFailure) {
   function stop() {
     if (pending) clearTimeout(pending.timeout);
     pending = undefined;
-    if (playing) playing.stop();
+    const active = playing;
     playing = undefined;
+    if (active) {
+      active.stop();
+      onPlaying(false);
+    }
   }
 
   function prepare() {
@@ -73,14 +84,14 @@ export function createMobileSpeech(onFailure) {
     }
   }
 
-  function play(text, slow, accent, prepared) {
+  function play(text, slow, accent, prepared, reportFailure=onFailure) {
     if (!available()) return false;
     stop();
     preload();
     if (!worker) return false;
     try {
       const resumed = (prepared??prepare()).then(ready=>{if(!ready)throw Error('Audio could not start');});
-      const request = { id: ++sequence, text, slow, resumed };
+      const request = { id: ++sequence, text, slow, resumed, onFailure:reportFailure };
       pending = request;
       resumed.catch(() => fail(request));
       request.timeout = setTimeout(() => fail(request), 9000);

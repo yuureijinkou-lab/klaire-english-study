@@ -6,7 +6,7 @@ import { COURSE_PAGES, courseSourcePage, courseHeading, courseLessonText } from 
 import { KLAIRE_REVIEW_TOPICS } from './klaire-review.js';
 import { REVIEW_SCENES, focusTopicForCard, lastFocusTopic, nextScheduledReview, recentlyStuck } from './review-dashboard.js?v=separate-new-cards-v1';
 import { GRAMMAR_BRANCHES, TENSE_TIMELINES, renderGrammarMap } from './grammar-map.js?v=study-audio-v2';
-import { GUIDE_VIEWS, PEOPLE, guideAudio, guideExampleAudio, googlePronunciationButton, phonemeAudioUrl, renderPhoneticGuide } from './grammar-reference.js?v=study-audio-v2';
+import { GUIDE_VIEWS, PEOPLE, guideAudio, guideExampleAudio, googlePronunciationButton, phonemeAudioUrl, renderPhoneticGuide } from './grammar-reference.js?v=local-audio-v5';
 import { CLAUSE_GROUPS } from './grammar-clauses.js?v=study-audio-v2';
 import { guidanceForCard, grammarStructureText } from './grammar-guidance.js';
 import { GRAMMAR_BREAKDOWNS } from './grammar-breakdowns.js';
@@ -15,7 +15,7 @@ import { STUDY_WORD_GROUPS } from './study-groups.js';
 import { partOfSpeechLabel, planWordStudyImport, studyExamples, relatedReviewIds } from './word-study.js';
 import { BrowserRepository } from './repository.js';
 import { createCloud } from './cloud.js?v=study-flow-v4';
-import { createMobileSpeech } from './mobile-speech.js?v=study-modes-v1';
+import { createMobileSpeech } from './mobile-speech.js?v=local-audio-v5';
 import { naturalAudio } from './natural-audio.js?v=google-voice-v2';
 
 const $ = s => document.querySelector(s);
@@ -127,7 +127,7 @@ let speechUtterance;
 let speechStartTimer;
 let recordedSpeech;
 let speechControl;
-const mobileSpeech = createMobileSpeech(showSpeechFailure);
+const mobileSpeech = createMobileSpeech(showSpeechFailure,setSpeechPlaying);
 const entryTitle=e=>e?.kind==='grammar'?e.title:e?.en||'';
 const entryMeaning=e=>e?.kind==='grammar'?e.explanation:e?.zh||'';
 const lines=text=>esc(text).replace(/\n/g,'<br>');
@@ -141,17 +141,23 @@ function cambridgePronunciationUrl(word) {
 
 function cambridgePronunciationLink(text) {
   const word = text.trim().toLowerCase();
-  if (!publicWords.has(word)) return '';
+  if (!publicWords.has(word)) return cambridgePronunciationButton(text);
   return `<a class="btn small pronunciation-button" data-pronunciation-link href="${esc(cambridgePronunciationUrl(word))}" target="_blank" rel="noopener noreferrer" aria-label="剑桥发音 ${esc(text)}（新标签页）">剑桥发音</a>`;
 }
 
-const cardPronunciationControl = entry => entry.kind==='word' ? cambridgePronunciationLink(entry.en) : googlePronunciationButton(entry.en,esc);
+const cambridgePronunciationButton = text => `<button type="button" class="btn small pronunciation-button" data-action="cambridge-speak" data-text="${esc(text)}" aria-label="剑桥发音 ${esc(text)}（新标签页）">剑桥发音</button>`;
 const slowPronunciationButton = (entry, hint=false) => `<button type="button" class="btn small pronunciation-button" data-action="speak-slow" data-id="${esc(entry.id)}" aria-label="${hint?'慢速提示':`慢速朗读 ${esc(entry.en)}`}">慢速${hint?'提示':''}</button>`;
+function cardPronunciationControls(entry,hint=false) {
+  const slow=slowPronunciationButton(entry,hint);
+  if(hint)return slow;
+  const google=googlePronunciationButton(entry.en,esc);
+  return entry.kind==='word'?cambridgePronunciationLink(entry.en)+slow+google:google+slow;
+}
 const exampleAudio = (text,label) => guideExampleAudio(text,{escape:esc,icon,label});
 
 function relatedAudio(text) {
   if (/\s/.test(text) && /[.!?…]$/.test(text)) return exampleAudio(text);
-  return `<div class="audio-buttons">${guideAudio(text,{escape:esc,icon})}<button type="button" class="btn small pronunciation-button" data-action="cambridge-speak" data-text="${esc(text)}" aria-label="剑桥发音 ${esc(text)}（新标签页）">剑桥发音</button></div>`;
+  return `<div class="audio-buttons">${guideAudio(text,{escape:esc,icon})}${cambridgePronunciationButton(text)}${googlePronunciationButton(text,esc)}</div>`;
 }
 
 function renderWordCollocations(entry) {
@@ -712,7 +718,7 @@ function entryCard(e) {
   return `<article class="entry-card ${e.needsCheck?'needs-check':''}"><div class="entry-top"><span>${statusOf(e)} ${e.lessonNumber?`<span class="tag">第${e.lessonNumber}课</span>`:''}</span><button class="icon-button favorite ${e.favorite?'selected':''}" data-action="favorite" data-id="${e.id}" aria-pressed="${e.favorite}" aria-label="${e.favorite?'取消收藏':'收藏'} ${esc(e.en)}">${icon('star')}</button></div>
     <button class="entry-title" data-action="detail" data-id="${e.id}">${esc(e.en)}</button><div class="ipa">/${esc(e.ipa)||'待补充'}/ <small>${esc(e.pos)}</small></div><p class="entry-meaning">${esc(e.zh)}</p>${phraseUsage(e)}<div class="entry-example"><p lang="en">${esc(e.example)}</p><span>${esc(e.exampleZh)}</span>${e.example?.trim()!==e.en.trim()?googlePronunciationButton(e.example,esc):''}</div>
     ${e.notes?`<div class="note-preview">${icon('edit')}<span>${esc(e.notes)}</span></div>`:''}${e.needsCheck?`<p class="check-preview">${icon('flag')} ${esc(e.sourceNote)}</p>`:''}
-    <div class="entry-footer"><div class="audio-buttons"><button class="sound-button" data-action="speak" data-id="${e.id}" aria-label="朗读 ${esc(e.en)}">${icon('speaker')}</button>${cardPronunciationControl(e)}${slowPronunciationButton(e)}</div><button class="text-button muted" data-action="edit" data-id="${e.id}">${icon('edit')} 备注 / 编辑</button></div></article>`;
+    <div class="entry-footer"><div class="audio-buttons"><button class="sound-button" data-action="speak" data-id="${e.id}" aria-label="网页内朗读 ${esc(e.en)}">${icon('speaker')}</button>${cardPronunciationControls(e)}</div><button class="text-button muted" data-action="edit" data-id="${e.id}">${icon('edit')} 备注 / 编辑</button></div></article>`;
 }
 
 const firstGrammarCards=new Set(['grammar-001','grammar-002','grammar-003','grammar-014','grammar-015','grammar-016','grammar-024']);
@@ -853,8 +859,8 @@ function renderPractice() {
       ${s.mode==='review'&&!learning?`<div class="direction-switch" role="group" aria-label="回忆方向"><button data-action="direction" data-value="en-zh" class="${!reverse?'active':''}" aria-pressed="${!reverse}">看英文想中文</button><button data-action="direction" data-value="zh-en" class="${reverse?'active':''}" aria-pressed="${reverse}">看中文想英文</button></div>`:''}
       <article class="flashcard ${s.mode==='review'?'recall-card':''} ${s.flipped||s.answered?'revealed':''}"><h1 id="review-card-heading" tabindex="-1" class="flash-term ${reverse||s.mode==='spelling'?'chinese':''}" lang="${reverse||s.mode==='spelling'?'zh-CN':'en'}">${esc(s.mode==='spelling'||reverse?e.zh:e.en)}</h1>
       ${s.mode==='review'&&!reverse&&e.ipa?`<p class="flash-ipa">/${esc(e.ipa)}/</p>`:''}
-      ${s.mode==='review'?`<div class="flash-sounds"><button class="btn round" data-action="speak" data-id="${e.id}" aria-label="听当前内容的发音">${icon('speaker')}</button>${!reverse||s.flipped?cardPronunciationControl(e):''}${slowPronunciationButton(e,reverse&&!s.flipped)}</div>${s.flipped?renderRecallAnswer(e,reverse):`<p class="recall-hint">回忆后点击“查看答案”。</p><button class="btn primary reveal-button" data-action="flip">${icon('eye')} 查看答案 <kbd>空格</kbd></button>`}`:
-      `<form id="spelling-form" class="spelling-form"><label class="sr-only" for="spelling-input">输入英文拼写</label><input id="spelling-input" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="在这里写下英文…" maxlength="500" value="${esc(s.input)}" ${s.answered?'disabled':''} required>${s.answered?`<div class="spelling-result ${s.correct?'correct':'incorrect'}" role="status">${icon(s.correct?'check':'refresh')} ${s.correct?'拼写正确。':'拼写错误，正确答案如下。'}</div><h2 class="spelling-answer" lang="en">${esc(e.en)}</h2><p class="ipa">/${esc(e.ipa)||'待补充'}/</p><div class="flash-sounds"><button type="button" class="btn round" data-action="speak" data-id="${e.id}" aria-label="朗读正确拼写">${icon('speaker')}</button>${cardPronunciationControl(e)}${slowPronunciationButton(e)}</div>${renderExamples(studyExamples(e))}<button type="button" class="btn primary" data-action="next-spelling">${s.index+1===s.ids.length?'查看本次结果':'下一个'} ${icon('arrow')}</button>`:`<button type="submit" class="btn primary">检查拼写 ${icon('check')}</button><button type="button" class="text-button muted" data-action="skip-spelling">不知道，看看答案</button>`}</form>`}
+      ${s.mode==='review'?`<div class="flash-sounds"><button class="btn round" data-action="speak" data-id="${e.id}" aria-label="网页内朗读">${icon('speaker')}</button>${cardPronunciationControls(e,reverse&&!s.flipped)}</div>${s.flipped?renderRecallAnswer(e,reverse):`<p class="recall-hint">回忆后点击“查看答案”。</p><button class="btn primary reveal-button" data-action="flip">${icon('eye')} 查看答案 <kbd>空格</kbd></button>`}`:
+      `<form id="spelling-form" class="spelling-form"><label class="sr-only" for="spelling-input">输入英文拼写</label><input id="spelling-input" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="在这里写下英文…" maxlength="500" value="${esc(s.input)}" ${s.answered?'disabled':''} required>${s.answered?`<div class="spelling-result ${s.correct?'correct':'incorrect'}" role="status">${icon(s.correct?'check':'refresh')} ${s.correct?'拼写正确。':'拼写错误，正确答案如下。'}</div><h2 class="spelling-answer" lang="en">${esc(e.en)}</h2><p class="ipa">/${esc(e.ipa)||'待补充'}/</p><div class="flash-sounds"><button type="button" class="btn round" data-action="speak" data-id="${e.id}" aria-label="朗读正确拼写">${icon('speaker')}</button>${cardPronunciationControls(e)}</div>${renderExamples(studyExamples(e))}<button type="button" class="btn primary" data-action="next-spelling">${s.index+1===s.ids.length?'查看本次结果':'下一个'} ${icon('arrow')}</button>`:`<button type="submit" class="btn primary">检查拼写 ${icon('check')}</button><button type="button" class="text-button muted" data-action="skip-spelling">不知道，看看答案</button>`}</form>`}
       </article>
       ${s.mode==='review'&&s.flipped?`${reviewRatings(e)}${renderRecallExtras(e,s)}`:''}
       ${s.mode==='spelling'?'<p class="practice-footnote">从当前筛选范围随机抽取最多 10 个单词，拼写成绩单独统计。</p>':''}
@@ -974,7 +980,7 @@ function detail(id) {
     <dt>资料来源</dt><dd>${esc(e.source)}${e.sourceNote&&!collocations?`<p class="${e.needsCheck?'warning-text':''}">${esc(e.sourceNote)}</p>`:''}</dd></dl>`;
   openModal(`<span class="eyebrow">${modules[e.module].eyebrow}</span><h2 id="dialog-title" class="detail-term" lang="en">${esc(e.en)}</h2>
     <div class="detail-line${isWord?' word-meta':''}">${e.ipa ? `<span class="ipa">/${esc(e.ipa)}/</span>` : ''}${pos ? `<span>${esc(pos)}</span>` : ''}${statusOf(e)}</div>
-    <div class="button-row"><button type="button" class="btn small pronunciation-button" data-action="speak" data-id="${e.id}">${icon('speaker')} 朗读</button>${cardPronunciationControl(e)}${slowPronunciationButton(e)}</div>
+    <div class="button-row"><button type="button" class="btn small pronunciation-button" data-action="speak" data-id="${e.id}">${icon('speaker')} 网页内朗读</button>${cardPronunciationControls(e)}</div>
     <h3 class="detail-meaning">${esc(e.zh)}</h3>
     ${renderExamples(studyExamples(e))}
     ${collocations}${isWord ? renderRelatedWords(e) : ''}
@@ -1295,18 +1301,22 @@ function speechStatus(message) {
 }
 
 function showSpeechFailure(text) {
-  const message='发音没有播放。';
+  const message='网页内发音没有播放。';
   const control=speechControl?.button;
   if(!control){speechStatus(`${message}请确认媒体音量，再点一次朗读。`);return;}
   if(!control.isConnected)return;
   const isHint=ui.session?.reviewMode!=='new'&&ui.session?.direction==='zh-en'&&!ui.session.flipped;
   const alternative=isHint?'':speechControl.word
-    ? `<button type="button" class="btn small pronunciation-button" data-action="cambridge-speak" data-text="${esc(text)}">剑桥发音</button>`
+    ? cambridgePronunciationButton(text)+googlePronunciationButton(text,esc)
     : googlePronunciationButton(text,esc);
   const feedback=document.createElement('div');
   feedback.className='speech-retry';
   feedback.innerHTML=`<span role="status">${message}${alternative?'':'请再点一次朗读。'}</span>${alternative}`;
   (control.closest('.audio-buttons, .button-row, .flash-sounds')??control).insertAdjacentElement('afterend',feedback);
+}
+
+function setSpeechPlaying(playing) {
+  speechControl?.button?.toggleAttribute?.('data-speech-playing',playing);
 }
 
 function stopSpeech() {
@@ -1319,6 +1329,7 @@ function stopSpeech() {
   recordedSpeech=undefined;
   playback?.pause();
   mobileSpeech.stop();
+  setSpeechPlaying(false);
 }
 
 function speak(text,slow=false,button,word=false) {
@@ -1330,8 +1341,8 @@ function speak(text,slow=false,button,word=false) {
   speechControl={button,word};
   speechStatus('');
   const mobile=usesAppleMobileSpeech();
-  // Unlock fallback playback during the tap, in case the system voice fails asynchronously.
-  const prepared=mobile&&mobileSpeech.available()?mobileSpeech.prepare():undefined;
+  // Unlock the offline player in the user gesture on desktop as well as iOS.
+  const prepared=mobileSpeech.available()?mobileSpeech.prepare():undefined;
   const file=naturalAudio.get(`${state.settings.accent}\n${text}`);
   if(file&&typeof Audio==='function'){
     const player=new Audio(new URL(`./audio/natural/${file}`,import.meta.url).href);
@@ -1342,11 +1353,12 @@ function speak(text,slow=false,button,word=false) {
       clearTimeout(speechStartTimer);
       recordedSpeech=undefined;
       player.pause();
+      setSpeechPlaying(false);
       speakDevice(text,slow,mobile,prepared);
     };
     player.onerror=failed;
-    player.onplaying=()=>{if(recordedSpeech===player)clearTimeout(speechStartTimer);};
-    player.onended=()=>{if(recordedSpeech===player){clearTimeout(speechStartTimer);recordedSpeech=undefined;}};
+    player.onplaying=()=>{if(recordedSpeech===player){clearTimeout(speechStartTimer);setSpeechPlaying(true);}};
+    player.onended=()=>{if(recordedSpeech===player){clearTimeout(speechStartTimer);recordedSpeech=undefined;setSpeechPlaying(false);}};
     speechStartTimer=setTimeout(failed,2500);
     try { Promise.resolve(player.play()).catch(failed); }
     catch { failed(); }
@@ -1355,13 +1367,16 @@ function speak(text,slow=false,button,word=false) {
   speakDevice(text,slow,mobile,prepared);
 }
 
-function speakDevice(text,slow,mobile,prepared) {
-  const fallback=()=>{if(!mobileSpeech.play(text,slow,state.settings.accent,prepared))showSpeechFailure(text);};
+function speakDevice(text,slow,mobile,prepared,canTryOffline=true) {
+  const offline=onFailure=>canTryOffline&&mobileSpeech.play(text,slow,state.settings.accent,prepared,onFailure);
+  const fallback=()=>{if(!offline())showSpeechFailure(text);};
   const synth=window.speechSynthesis;
   if(!synth||typeof SpeechSynthesisUtterance!=='function')return fallback();
   updateVoices(false);
   const accent=state.settings.accent.toLowerCase();
   const matching=voices.filter(v=>voiceLanguage(v)===accent);
+  // A bundled voice can use the selected accent even when the device lacks it.
+  if(!mobile&&!matching.length&&offline(()=>speakDevice(text,slow,mobile,prepared,false)))return;
   const preferred=matching.find(v=>/premium|enhanced|natural/i.test(v.name))||
     (mobile?matching.find(v=>/Samantha|Daniel|Serena/i.test(v.name)):undefined);
   const voice=matching.find(v=>v.voiceURI===state.settings.voiceURI)||preferred||matching[0]||(mobile?undefined:voices[0]);
@@ -1371,19 +1386,26 @@ function speakDevice(text,slow,mobile,prepared) {
     explainedVoiceFallback=voice.voiceURI;
     speechStatus('所选口音暂不可用，已用设备上的其他英语声音。');
   }
-  const utterance=new SpeechSynthesisUtterance(text);
+  let utterance;
+  try { utterance=new SpeechSynthesisUtterance(text); }
+  catch { return fallback(); }
   if(voice)utterance.voice=voice;
   utterance.lang=voice?.lang||state.settings.accent;
   utterance.rate=slow?0.72:0.95;
   const current=()=>speechUtterance===utterance;
   const fail=()=>{if(current()){stopSpeech();fallback();}};
-  utterance.onstart=()=>{if(current())clearTimeout(speechStartTimer);};
-  utterance.onend=()=>{if(current()){clearTimeout(speechStartTimer);speechUtterance=undefined;}};
-  utterance.onerror=event=>{
+  let started=false;
+  utterance.onstart=()=>{if(current()){started=true;clearTimeout(speechStartTimer);setSpeechPlaying(true);}};
+  utterance.onend=()=>{
     if(!current())return;
-    if(['canceled','interrupted'].includes(event.error))stopSpeech();
-    else fail();
+    if(!started){fail();return;}
+    clearTimeout(speechStartTimer);
+    speechUtterance=undefined;
+    setSpeechPlaying(false);
   };
+  // Intentional cancellation clears speechUtterance first. An interruption on
+  // the current request is a playback failure and should use the offline voice.
+  utterance.onerror=fail;
   speechUtterance=utterance;
   speechStartTimer=setTimeout(fail,2500);
   try {

@@ -804,7 +804,7 @@ dialog{border:1px solid #e1e6d8;border-radius:18px;padding:33px;width:min(475px,
 .word-study-box li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding-block: 8px; }
 .word-study-box li + li { border-top: 1px solid var(--line); }
 .word-study-box li > div:first-child { flex: 1 1 140px; min-width: 0; overflow-wrap: anywhere; }
-.word-study-box li > .audio-buttons { margin-inline-start: auto; }
+.word-study-box li > .audio-buttons { margin-inline-start: auto; flex-wrap: wrap; justify-content: flex-end; }
 .pronunciation-button { white-space: nowrap; text-decoration: none; }
 .pronunciation-button, .audio-buttons .sound-button, .audio-buttons .slow-button,
 .review-scene-audio .sound-button, .review-scene-audio .slow-button, .flash-sounds .round {
@@ -818,6 +818,8 @@ dialog{border:1px solid #e1e6d8;border-radius:18px;padding:33px;width:min(475px,
 }
 .entry-example > .pronunciation-button { margin-top: 6px; }
 .entry-footer { flex-wrap: wrap; gap: 7px; }
+.entry-footer .audio-buttons { flex-wrap: wrap; }
+button[data-speech-playing] { outline: 2px solid var(--green); outline-offset: 2px; }
 .word-study-box li p { margin: 0; font-size: 15px; line-height: 1.55; }
 .word-study-box li p.word-study-meaning { color: var(--muted); font-size: 13px; margin-top: 3px; }
 .word-study-box .sound-button { flex-shrink: 0; }

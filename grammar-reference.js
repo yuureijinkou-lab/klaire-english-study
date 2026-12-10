@@ -55,7 +55,7 @@ export function guideAudio(text,{escape,icon,slow=false,label=text}) {
 
 export function googlePronunciationButton(text, escape) {
   if (!text?.trim()) return '';
-  return `<button type="button" class="btn small pronunciation-button" data-action="google-speak" data-text="${escape(text)}" title="在新标签页用 Google 翻译朗读这一句">Google 朗读</button>`;
+  return `<button type="button" class="btn small pronunciation-button" data-action="google-speak" data-text="${escape(text)}" title="在新标签页用 Google 翻译朗读">Google 朗读</button>`;
 }
 
 export function guideExampleAudio(text, controls) {
