@@ -17,6 +17,7 @@ import { BrowserRepository } from './repository.js';
 import { createCloud } from './cloud.js?v=study-flow-v4';
 import { createMobileSpeech } from './mobile-speech.js?v=local-audio-v5';
 import { naturalAudio } from './natural-audio.js?v=google-voice-v2';
+import { wordAudio } from './word-audio.js?v=word-audio-v6';
 
 const $ = s => document.querySelector(s);
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -151,7 +152,7 @@ function cardPronunciationControls(entry,hint=false) {
   const slow=slowPronunciationButton(entry,hint);
   if(hint)return slow;
   const google=googlePronunciationButton(entry.en,esc);
-  return entry.kind==='word'?cambridgePronunciationLink(entry.en)+slow+google:google+slow;
+  return entry.kind==='word'?slow+cambridgePronunciationLink(entry.en)+google:google+slow;
 }
 const exampleAudio = (text,label) => guideExampleAudio(text,{escape:esc,icon,label});
 
@@ -1343,9 +1344,12 @@ function speak(text,slow=false,button,word=false) {
   const mobile=usesAppleMobileSpeech();
   // Unlock the offline player in the user gesture on desktop as well as iOS.
   const prepared=mobileSpeech.available()?mobileSpeech.prepare():undefined;
-  const file=naturalAudio.get(`${state.settings.accent}\n${text}`);
+  const accent=state.settings.accent;
+  const natural=naturalAudio.get(`${accent}\n${text}`);
+  const clip=wordAudio.get(text);
+  const file=natural?`./audio/natural/${natural}`:clip?`./audio/words/${accent}/${clip}.wav`:'';
   if(file&&typeof Audio==='function'){
-    const player=new Audio(new URL(`./audio/natural/${file}`,import.meta.url).href);
+    const player=new Audio(new URL(file,import.meta.url).href);
     player.playbackRate=slow?0.75:1;
     recordedSpeech=player;
     const failed=()=>{
