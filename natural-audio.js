@@ -21,6 +21,10 @@ export const naturalAudio = new Map([
     "en-GB-leda-fd37f875ad2991f4970fa81e.wav"
   ],
   [
+    "en-GB\nassociation",
+    "en-GB-leda-0b514913789f890c4af8679b.wav"
+  ],
+  [
     "en-GB\nattendant",
     "en-GB-leda-7c5e0e76beb309633527d831.wav"
   ],
@@ -41,8 +45,16 @@ export const naturalAudio = new Map([
     "en-GB-leda-2c0826a6f9096b2f2408dc84.wav"
   ],
   [
+    "en-GB\ndescribe",
+    "en-GB-leda-c52028f34e378d1e07b4d5b8.wav"
+  ],
+  [
     "en-GB\never",
     "en-GB-leda-63212655f2e25a8f89eeb665.wav"
+  ],
+  [
+    "en-GB\nfail",
+    "en-GB-leda-51280dabfbc880cdc5f92cc2.wav"
   ],
   [
     "en-GB\ngarage",
@@ -79,6 +91,10 @@ export const naturalAudio = new Map([
   [
     "en-GB\nroast",
     "en-GB-leda-52b5cd277fbcd7882372813e.wav"
+  ],
+  [
+    "en-GB\nslip",
+    "en-GB-leda-1c1480e67eee52c17293f362.wav"
   ],
   [
     "en-GB\ntramp",
