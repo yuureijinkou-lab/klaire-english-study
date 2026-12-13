@@ -49,8 +49,16 @@ export const naturalAudio = new Map([
     "en-GB-leda-0e895c323cc786e17547125a.wav"
   ],
   [
+    "en-GB\ncorrect",
+    "en-GB-leda-15a596e3c98c407e043751ff.wav"
+  ],
+  [
     "en-GB\ndescribe",
     "en-GB-leda-c52028f34e378d1e07b4d5b8.wav"
+  ],
+  [
+    "en-GB\ndictionary",
+    "en-GB-leda-177ca70f42def1238e36da32.wav"
   ],
   [
     "en-GB\never",
@@ -69,6 +77,10 @@ export const naturalAudio = new Map([
     "en-GB-leda-231bf89d726826891c1578a8.wav"
   ],
   [
+    "en-GB\ninstead",
+    "en-GB-leda-99262a0284ae7670f20fbfe4.wav"
+  ],
+  [
     "en-GB\nintelligent",
     "en-GB-leda-040eb379271f55d0ddbc0abc.wav"
   ],
@@ -83,6 +95,10 @@ export const naturalAudio = new Map([
   [
     "en-GB\nphrase book",
     "en-GB-leda-9e5f84c8610de99d871c9892.wav"
+  ],
+  [
+    "en-GB\npity",
+    "en-GB-leda-8c0706c0a8dcb82cc8c75dde.wav"
   ],
   [
     "en-GB\npleasantly",
