@@ -17,6 +17,10 @@ export const naturalAudio = new Map([
     "en-GB-leda-9af767b6085d096239a5ab14.wav"
   ],
   [
+    "en-GB\nafford",
+    "en-GB-leda-f901528b18bc7e90bcae6dfc.wav"
+  ],
+  [
     "en-GB\nappointment",
     "en-GB-leda-fd37f875ad2991f4970fa81e.wav"
   ],
@@ -49,8 +53,16 @@ export const naturalAudio = new Map([
     "en-GB-leda-0e895c323cc786e17547125a.wav"
   ],
   [
+    "en-GB\nconductor",
+    "en-GB-leda-0380db97ec507816cb2435f1.wav"
+  ],
+  [
     "en-GB\ncorrect",
     "en-GB-leda-15a596e3c98c407e043751ff.wav"
+  ],
+  [
+    "en-GB\ndeposit",
+    "en-GB-leda-c3b9fb78a452ce2fc90cff16.wav"
   ],
   [
     "en-GB\ndescribe",
@@ -69,12 +81,20 @@ export const naturalAudio = new Map([
     "en-GB-leda-51280dabfbc880cdc5f92cc2.wav"
   ],
   [
+    "en-GB\nfare",
+    "en-GB-leda-eaa8b6e89fcb020dc966e18f.wav"
+  ],
+  [
     "en-GB\ngarage",
     "en-GB-leda-21b747de22dbb757fde3b699.wav"
   ],
   [
     "en-GB\ngreet",
     "en-GB-leda-231bf89d726826891c1578a8.wav"
+  ],
+  [
+    "en-GB\ninstalment",
+    "en-GB-leda-4b7997bc4033f2c8759f81c7.wav"
   ],
   [
     "en-GB\ninstead",
