@@ -1131,13 +1131,14 @@ h3, .guide-panel h3, .collection h3,
   min-height: 44px;
   font-size: 14px;
 }
-.cloud-auth-note, .cloud-auth-feedback {
+.cloud-reset-button {
+  justify-self: start;
+  min-height: 44px;
+}
+.cloud-auth-feedback {
   margin: 0;
   font-size: 14px;
   line-height: 1.55;
-}
-.cloud-auth-note {
-  color: var(--muted);
 }
 .cloud-auth-feedback:not(:empty) {
   padding: 10px 12px;

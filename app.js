@@ -14,7 +14,7 @@ import { BASIC_WORD_GROUPS } from './basic-words.js';
 import { STUDY_WORD_GROUPS } from './study-groups.js';
 import { partOfSpeechLabel, planWordStudyImport, studyExamples, relatedReviewIds } from './word-study.js';
 import { BrowserRepository } from './repository.js';
-import { createCloud } from './cloud.js?v=study-flow-v4';
+import { createCloud } from './cloud.js?v=password-reset-v1';
 import { createMobileSpeech } from './mobile-speech.js?v=local-audio-v5';
 import { naturalAudio } from './natural-audio.js?v=google-voice-v2';
 import { wordAudio } from './word-audio.js?v=word-audio-v6';
@@ -1640,8 +1640,9 @@ document.addEventListener('submit',event=>{
   if (['cloud-login','cloud-password-set'].includes(event.target.id)) {
     event.preventDefault();
     const form = event.target;
-    if (form.id === 'cloud-login' && event.submitter?.hasAttribute('data-email-login')) {
-      if (form.elements.namedItem('email').reportValidity()) void cloud.login(form);
+    const reset = event.submitter?.hasAttribute('data-password-reset');
+    if (form.id === 'cloud-login' && (reset || event.submitter?.hasAttribute('data-email-login'))) {
+      if (form.elements.namedItem('email').reportValidity()) void cloud.login(form, reset);
     } else {
       void cloud.password(form);
     }
@@ -1711,6 +1712,12 @@ cloud=createCloud({
     upgradeRaw=null;
   },
   receive(nextState){state=nextState;render();},
+  showAuth(field){
+    navigate('settings');
+    const input=document.getElementById(field==='password'?'cloud-new-password':'cloud-email');
+    input?.scrollIntoView({block:'center'});
+    input?.focus();
+  },
   render,toast,download,backup:exportBackup,confirm:showConfirm,modal:openModal,close:closeOpenDialog
 });
 prepareStudyDialog($('#dialog'));

@@ -13,6 +13,7 @@ const summary=s=>`${s.entries.filter(e=>!e.deletedAt).length} 条内容 · ${s.a
 export function createCloud(host) {
   let account=null,session=null,engine=null,repo=null,client=null,generation=0,timer=null,message='',authBusy=false;
   let pendingSession=null;
+  let recoveryUserId=null;
   const authFeedback={login:null,password:null};
   const guest=host.guestRepository;
   const active=()=>!!account&&session?.user?.id===account.id;
@@ -92,12 +93,18 @@ export function createCloud(host) {
       apply:payload=>{if(!host.canReplace())return false;host.receive(prepareState(payload,SEED_ENTRIES).state);return true;},
       notify:()=>{message='';publish();}
     });
+    if(recoveryUserId===id){
+      recoveryUserId=null;
+      authFeedback.password={text:'请输入新密码，然后保存。'};
+      host.showAuth?.('password');
+    }
     publish();schedule(0);
   }
   function schedule(delay=900){clearTimeout(timer);timer=setTimeout(()=>{if(pendingSession&&host.safeToLeave())connect(pendingSession);else engine?.run();},delay);}
   function acceptSession(next) {
     // Invalidate synchronously, before any pending read can start a write with
     // a different account's newly refreshed credentials.
+    if(recoveryUserId!==next?.user?.id)recoveryUserId=null;
     generation++;session=next;engine=null;pendingSession=null;message='';publish();
     const epoch=generation;
     setTimeout(()=>{if(epoch===generation&&next?.user)connect(next.user);},0);
@@ -106,17 +113,30 @@ export function createCloud(host) {
     try{const cached=JSON.parse(localStorage.getItem(ACTIVE_KEY)||'null');if(cached?.id)switchAccount(cached);}catch{}
     if(!window.supabase?.createClient){message='云端组件未加载，本机学习和备份仍可使用。';publish();return;}
     try{
+      const linkParams=new URLSearchParams(location.hash.slice(1));
+      const queryParams=new URLSearchParams(location.search);
+      const linkError=linkParams.get('error_code')||queryParams.get('error_code');
+      const recoveryLink=linkParams.get('type')==='recovery';
       client=window.supabase.createClient(CLOUD_URL,CLOUD_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
       publish();
       let authEvents=0;
       client.auth.onAuthStateChange((event,next)=>{
         authEvents++;if(event==='INITIAL_SESSION'&&!next)return;
         // Never await Supabase calls inside its auth lock callback.
+        if(event==='PASSWORD_RECOVERY'&&recoveryLink)recoveryUserId=next?.user?.id;
         acceptSession(next);
       });
       const atStart=authEvents;const result=await client.auth.getSession();
       if(authEvents===atStart)acceptSession(result.data?.session??null);
       if(result.error){message='登录暂未恢复，请联网后重试；账号本机副本已保留。';publish();}
+      if(linkError){
+        const field=active()?'password':'login';
+        authFeedback[field]={error:true,text:linkError==='otp_expired'
+          ? '邮件链接已过期或已用过。请重新发送邮件，打开最新的一封。'
+          : '邮件链接无法使用。请重新发送邮件，打开最新的一封。'};
+        host.showAuth?.(field);
+        publish();
+      }
     }catch{message='暂时无法连接云端。请保留本机备份，联网后重试。';publish();}
   }
   function panel(){return `<section class="panel backup-panel cloud-panel"><div class="panel-heading"><div><h2>账号与云端保存</h2><p>同步内置内容的复习记录、收藏和备注。自己添加或导入的资料可下载完整备份。</p></div></div><div class="cloud-content"><strong data-cloud-account>${esc(account?.email||'尚未登录')}</strong><p data-cloud-status role="status" aria-live="polite"></p>
@@ -131,31 +151,37 @@ export function createCloud(host) {
         <button class="btn primary" type="submit" data-cloud-auth-submit>用密码登录</button>
         <button class="btn" type="submit" formnovalidate data-email-login data-cloud-auth-submit>发送登录邮件</button>
       </div>
-      <p class="cloud-auth-note">首次设置密码或忘记密码时，只填邮箱就可以发送登录邮件。</p>
+      <button class="text-button cloud-reset-button" type="submit" formnovalidate data-password-reset data-cloud-auth-submit>重置密码</button>
       <p class="cloud-auth-feedback" data-cloud-auth-feedback="login" role="status" aria-atomic="true"></p>
     </form>
     <form method="post" id="cloud-password-set" class="cloud-auth-form" data-cloud-member hidden>
       <label class="cloud-auth-field" for="cloud-new-password">新密码
         <input id="cloud-new-password" type="password" name="password" required minlength="8" autocomplete="new-password" data-cloud-connected>
       </label>
-      <div class="cloud-auth-actions"><button class="btn" type="submit" data-cloud-connected data-cloud-auth-submit>设置或更改密码</button></div>
+      <div class="cloud-auth-actions"><button class="btn" type="submit" data-cloud-connected data-cloud-auth-submit>保存新密码</button></div>
       <p class="cloud-auth-feedback" data-cloud-auth-feedback="password" role="status" aria-atomic="true"></p>
     </form>
     <div class="button-row" data-cloud-member ${!account?'hidden':''}><button class="btn" type="button" data-action="cloud-sync" data-cloud-connected>立即同步</button><button class="btn" type="button" data-action="cloud-upload" data-cloud-connected>上传本机记录</button><button class="btn" type="button" data-action="cloud-conflict" data-cloud-connected>查看不同版本</button><button class="btn" type="button" data-action="cloud-history" data-cloud-connected>云端历史备份</button><button class="text-button" type="button" data-action="cloud-logout">退出账号</button></div><p class="fine-print">只有显示「已保存到云端」的内容才能在清理缓存后找回。离线草稿和本机副本仍需要导出备份。不同版本会让你选择，覆盖前保留副本。</p></div></section>`;}
-  async function login(form) {
+  async function login(form, reset=false) {
     if (authBusy || !client) return;
     const email = String(new FormData(form).get('email') || '').trim();
     authBusy = true;
-    authFeedback.login = {text:'正在发送登录邮件…'};
+    authFeedback.login = {text:reset?'正在发送重置邮件…':'正在发送登录邮件…'};
     publish();
     try {
-      const {error}=await client.auth.signInWithOtp({email,options:{emailRedirectTo:new URL('./',location.href).href}});
+      const redirectTo=new URL('./',location.href).href;
+      const {error}=reset
+        ? await client.auth.resetPasswordForEmail(email,{redirectTo})
+        : await client.auth.signInWithOtp({email,options:{emailRedirectTo:redirectTo}});
       if (error) throw error;
-      authFeedback.login = {text:'登录邮件已发送。请打开邮件里的链接。'};
+      authFeedback.login = {text:reset
+        ? '如果该邮箱已注册，请查收重置邮件，再打开链接设置新密码。'
+        : '登录邮件已发送。请打开邮件里的链接。'};
     } catch (error) {
-      authFeedback.login = {error:true,text:error?.status===429
-        ? '邮件发送过于频繁，请稍后重试。'
-        : '登录邮件未发送成功。请检查邮箱或网络后重试。'};
+      let text='邮件未发送成功。请检查网络后重试。';
+      if(error?.status===429)text='邮件发送过于频繁。请先查看收件箱，或稍后再试。';
+      if(error?.code==='email_address_not_authorized')text='邮件服务暂不允许向这个邮箱发送。请检查是否填了原来登录的邮箱。';
+      authFeedback.login={error:true,text};
     } finally {
       authBusy = false;
       publish();
@@ -186,9 +212,13 @@ export function createCloud(host) {
       }
     } catch (error) {
       if (account?.id===accountId) {
-        authFeedback[feedbackKey] = {error:true,text:setting
-          ? '设置密码失败。请用邮件链接重新登录，或试一个更长的密码。'
-          : '密码登录失败。请核对密码，或点「发送登录邮件」。'};
+        let text=setting?'保存密码失败。请检查网络，或重新打开重置邮件。':'暂时无法登录。请检查网络后重试。';
+        if(error?.status===429)text='尝试次数过多，请稍后再试。';
+        if(error?.code==='invalid_credentials')text='邮箱或密码不正确，可以点「重置密码」。';
+        if(error?.code==='email_not_confirmed')text='请先通过邮件确认邮箱。';
+        if(error?.code==='weak_password')text='新密码不够强，请试试更长的密码。';
+        if(error?.code==='same_password')text='新密码需要和原密码不同。';
+        authFeedback[feedbackKey]={error:true,text};
       }
     } finally {
       authBusy = false;
