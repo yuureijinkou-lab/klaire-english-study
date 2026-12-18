@@ -17,6 +17,7 @@ import { BrowserRepository } from './repository.js';
 import { createCloud } from './cloud.js?v=password-reset-v1';
 import { createMobileSpeech } from './mobile-speech.js?v=local-audio-v5';
 import { naturalAudio } from './natural-audio.js?v=google-voice-v2';
+import { britishAudio } from './british-audio.js?v=british-v1';
 import { wordAudio } from './word-audio.js?v=word-audio-v6';
 
 const $ = s => document.querySelector(s);
@@ -950,7 +951,7 @@ function renderSettings(s) {
       <label class="setting-row"><span><strong>默认回忆方向</strong><small>单词、短语可切换；语法采用知识点回忆。</small></span><select data-setting="direction"><option value="en-zh" ${state.settings.direction==='en-zh'?'selected':''}>看英文想中文</option><option value="zh-en" ${state.settings.direction==='zh-en'?'selected':''}>看中文想英文</option></select></label>
       <div class="setting-note">${icon('info')}“记住了”按1、3、7、14、30天递进；“模糊”次日复习，“忘了”10分钟后复习并重置间隔。</div>
     </section><section class="panel settings-panel"><div class="panel-heading">${icon('speaker')}<div><h2>发音与口音</h2><p>音标统一显示英式；朗读可以切换。</p></div></div>
-      <label class="setting-row"><span><strong>朗读口音</strong><small>优先使用设备上的英语声音，播放失败时用内置语音。</small></span><select data-setting="accent"><option value="en-GB" ${state.settings.accent==='en-GB'?'selected':''}>英式英语</option><option value="en-US" ${state.settings.accent==='en-US'?'selected':''}>美式英语</option></select></label>
+      <label class="setting-row"><span><strong>朗读口音</strong><small>优先播放内置录音，自己添加的内容用本机声音。</small></span><select data-setting="accent"><option value="en-GB" ${state.settings.accent==='en-GB'?'selected':''}>英式英语</option><option value="en-US" ${state.settings.accent==='en-US'?'selected':''}>美式英语</option></select></label>
       ${matching.length?`<label class="voice-label" for="voice-select">本机声音</label><select id="voice-select" data-setting="voiceURI"><option value="">自动选择本机声音</option>${matching.map(v=>`<option value="${esc(v.voiceURI)}" ${v.voiceURI===state.settings.voiceURI?'selected':''}>${esc(v.name)}</option>`).join('')}</select>`:''}
       <div class="voice-test"><button class="btn small" data-action="test-voice">${icon('speaker')} 试听一句</button><span class="subtle">This is an English pronunciation test.</span></div>
     </section></div>
@@ -1344,13 +1345,29 @@ function speak(text,slow=false,button,word=false) {
   const mobile=usesAppleMobileSpeech();
   // Unlock the offline player in the user gesture on desktop as well as iOS.
   const prepared=mobileSpeech.available()?mobileSpeech.prepare():undefined;
+  const previewDevice=button?.dataset?.action==='test-voice'&&state.settings.voiceURI;
   const accent=state.settings.accent;
-  const natural=naturalAudio.get(`${accent}\n${text}`);
+  const leda=naturalAudio.get(`${accent}\n${text}`);
+  const british=accent==='en-GB'&&britishAudio.get(text);
   const clip=wordAudio.get(text);
-  const file=natural?`./audio/natural/${natural}`:clip?`./audio/words/${accent}/${clip}.wav`:'';
-  if(file&&typeof Audio==='function'){
-    const player=new Audio(new URL(file,import.meta.url).href);
-    player.playbackRate=slow?0.75:1;
+  const recordings=[];
+  if(leda)recordings.push(`./audio/natural/${leda}`);
+  if(british)recordings.push(`./audio/british/${british}.mp3`);
+  if(!recordings.length&&clip)recordings.push(`./audio/words/${accent}/${clip}.wav`);
+  const device=()=>speakDevice(text,slow,mobile,prepared);
+  if(previewDevice||typeof Audio!=='function')return device();
+
+  // A newly published Leda index can reach a phone before the WAV itself.
+  function playNext() {
+    const path=recordings.shift();
+    if(!path)return device();
+    let player;
+    try {
+      player=new Audio(new URL(path,import.meta.url).href);
+      player.defaultPlaybackRate=player.playbackRate=slow?0.75:1;
+    } catch {
+      return playNext();
+    }
     recordedSpeech=player;
     const failed=()=>{
       if(recordedSpeech!==player)return;
@@ -1358,7 +1375,7 @@ function speak(text,slow=false,button,word=false) {
       recordedSpeech=undefined;
       player.pause();
       setSpeechPlaying(false);
-      speakDevice(text,slow,mobile,prepared);
+      playNext();
     };
     player.onerror=failed;
     player.onplaying=()=>{if(recordedSpeech===player){clearTimeout(speechStartTimer);setSpeechPlaying(true);}};
@@ -1366,9 +1383,8 @@ function speak(text,slow=false,button,word=false) {
     speechStartTimer=setTimeout(failed,2500);
     try { Promise.resolve(player.play()).catch(failed); }
     catch { failed(); }
-    return;
   }
-  speakDevice(text,slow,mobile,prepared);
+  playNext();
 }
 
 function speakDevice(text,slow,mobile,prepared,canTryOffline=true) {
@@ -1570,7 +1586,7 @@ document.addEventListener('click',event=>{
     const e=findEntry(id);
     speak(e?.kind==='grammar'?e.examples[Number(b.dataset.example)||0]?.en||'':e?.en||'',action==='speak-slow',b.isConnected?b:undefined,e?.kind==='word');
   }
-  else if(action==='test-voice')speak('This is an English pronunciation test.');
+  else if(action==='test-voice')speak('This is an English pronunciation test.',false,b);
   else if(action==='start-review')startReview(b.dataset.module,undefined,b.dataset.reviewMode,'',isLibraryFiltered()&&ui.page===b.dataset.module?reviewContext():'');
   else if(action==='start-spelling'&&ui.page==='words')startSpelling();
   else if(action==='flip')revealCard();
