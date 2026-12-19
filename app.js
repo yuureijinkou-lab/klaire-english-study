@@ -70,8 +70,8 @@ const libraryModules=Object.entries(modules).filter(([key])=>!LESSON_MODULES.inc
 const commonModules=['nce1','nce2'];
 const phraseModules=['daily','travel',...commonModules];
 const homeReviewGroups=[
-  {id:'grammar',label:'语法',modules:['grammar']},
   {id:'words',label:'单词',modules:['words','course-words']},
+  {id:'grammar',label:'语法',modules:['grammar']},
   {id:'phrases',label:'短语',modules:[...phraseModules,'course-phrases']}
 ];
 const sections=[
