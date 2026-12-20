@@ -49,12 +49,20 @@ export const naturalAudio = new Map([
     "en-GB-leda-941192abb086502a3dfe15af.wav"
   ],
   [
+    "en-GB\nblouse",
+    "en-GB-leda-2e094b416432919c2a8d8615.wav"
+  ],
+  [
     "en-GB\nchemist",
     "en-GB-leda-2c0826a6f9096b2f2408dc84.wav"
   ],
   [
     "en-GB\nclever",
     "en-GB-leda-0e895c323cc786e17547125a.wav"
+  ],
+  [
+    "en-GB\ncloakroom",
+    "en-GB-leda-0f08c850624aaff73b87d3e2.wav"
   ],
   [
     "en-GB\ncompact",
@@ -185,6 +193,10 @@ export const naturalAudio = new Map([
     "en-GB-leda-e8eb8741d3daa5579df54390.wav"
   ],
   [
+    "en-GB\nprosecute",
+    "en-GB-leda-b00a44ac2671a3412ea8eefa.wav"
+  ],
+  [
     "en-GB\nregularly",
     "en-GB-leda-e7b6fe4a776cea9587f98f25.wav"
   ],
@@ -193,8 +205,20 @@ export const naturalAudio = new Map([
     "en-GB-leda-52b5cd277fbcd7882372813e.wav"
   ],
   [
+    "en-GB\nrubbish",
+    "en-GB-leda-71ca7d932e5a9bea82b11425.wav"
+  ],
+  [
+    "en-GB\nrusty",
+    "en-GB-leda-91c0b7c9c0fa9864fb4e5216.wav"
+  ],
+  [
     "en-GB\nsensational",
     "en-GB-leda-979c4b8a301d4b861f0ec3e8.wav"
+  ],
+  [
+    "en-GB\nskirt",
+    "en-GB-leda-3abafce5bc548613ff47ae39.wav"
   ],
   [
     "en-GB\nslip",
