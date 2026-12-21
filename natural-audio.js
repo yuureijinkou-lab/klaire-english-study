@@ -9,6 +9,10 @@ export const naturalAudio = new Map([
     "en-GB-leda-d84be6469df263f20579695b.wav"
   ],
   [
+    "en-GB\nSwedish",
+    "en-GB-leda-a89a9329d3d41ad2a7a622a7.wav"
+  ],
+  [
     "en-GB\nThe story is about a tramp.",
     "en-GB-leda-437ed0bed7503322d29eaef7.wav"
   ],
@@ -129,6 +133,10 @@ export const naturalAudio = new Map([
     "en-GB-leda-231bf89d726826891c1578a8.wav"
   ],
   [
+    "en-GB\nhairdresser",
+    "en-GB-leda-8842c5c5e22730a5040306e5.wav"
+  ],
+  [
     "en-GB\ninstalment",
     "en-GB-leda-4b7997bc4033f2c8759f81c7.wav"
   ],
@@ -149,12 +157,24 @@ export const naturalAudio = new Map([
     "en-GB-leda-5e1e2bcac305958b27077ca1.wav"
   ],
   [
+    "en-GB\nmechanic",
+    "en-GB-leda-6c8a739536961bcf34dccc34.wav"
+  ],
+  [
+    "en-GB\nnationality",
+    "en-GB-leda-0f540d3e12e3abb7c31d962b.wav"
+  ],
+  [
     "en-GB\nnewsagent",
     "en-GB-leda-0f9a526bada4059adfa8c75f.wav"
   ],
   [
     "en-GB\nnuisance",
     "en-GB-leda-8b302a2fab5b8226a063051c.wav"
+  ],
+  [
+    "en-GB\noperator",
+    "en-GB-leda-06e55b633481f7bb072957ea.wav"
   ],
   [
     "en-GB\nopposite",
@@ -167,6 +187,10 @@ export const naturalAudio = new Map([
   [
     "en-GB\nparrot",
     "en-GB-leda-4488b8b86b1ac061dbe37242.wav"
+  ],
+  [
+    "en-GB\nperhaps",
+    "en-GB-leda-1ba2ebb275e86668d38ccdfb.wav"
   ],
   [
     "en-GB\nphrase book",
@@ -231,6 +255,10 @@ export const naturalAudio = new Map([
   [
     "en-GB\nstale",
     "en-GB-leda-a03f2386ae06b21109577020.wav"
+  ],
+  [
+    "en-GB\nsuit",
+    "en-GB-leda-21839e0eb260dda7a564eef1.wav"
   ],
   [
     "en-GB\nsurround",
