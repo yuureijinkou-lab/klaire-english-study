@@ -1,9 +1,24 @@
 import { cloneStudyData, studyUuid } from './compat.js';
-import { validateState } from './core.js?v=study-flow-v4';
+import { COURSE_WORDS } from './course-words.js';
+import { validateState } from './core.js?v=course-1';
 
 const copy = value => cloneStudyData(value);
 const same = (a,b) => JSON.stringify(a) === JSON.stringify(b);
-const parseState = raw => validateState(typeof raw === 'string' ? JSON.parse(raw) : raw);
+// Several account snapshots may coexist on a phone. Only replace untouched
+// course rows in the local journal. Keep edits, backups and sync payloads intact.
+const courseById=new Map(COURSE_WORDS.map(card=>[card.id,card]));
+function journalState(state){
+  return {...state,entries:state.entries.map(card=>{
+    const source=courseById.get(card.id);
+    if(!source||Object.keys(card).length!==Object.keys(source).length)return card;
+    return Object.keys(source).every(key=>card[key]===source[key])?card.id:card;
+  })};
+}
+function parseState(raw){
+  const data=typeof raw==='string'?JSON.parse(raw):raw;
+  if(!Array.isArray(data?.entries))return validateState(data);
+  return validateState({...data,entries:data.entries.map(card=>typeof card==='string'?courseById.get(card):card)});
+}
 export class JournalRepository {
   constructor(storage,userId) {
     this.storage=storage;this.prefix=`klaire.study/${encodeURIComponent(userId)}/`;
@@ -19,16 +34,22 @@ export class JournalRepository {
   loadRaw(){const raw=this.storage.getItem(this.prefix+'cache');return raw?JSON.stringify(parseState(JSON.parse(raw).state)):null;}
   previousRaw(){return this.storage.getItem(this.prefix+'previous');}
   beforeUpgradeRaw(){return this.storage.getItem(this.prefix+'upgrade');}
-  baseline(){const raw=this.storage.getItem(this.prefix+'baseline');return raw?JSON.parse(raw):null;}
+  baseline(){
+    const raw=this.storage.getItem(this.prefix+'baseline');
+    if(!raw)return null;
+    const head=JSON.parse(raw);
+    return {...head,payload:parseState(head.payload)};
+  }
   save(state) {
     const data=parseState(state),id=studyUuid();
     const parent=this.frame;
-    const draft={id,parent,writer:this.writer,revision:this.base({parent,revision:this.baseRevision}),payload:data,at:Date.now()};
+    const compact=journalState(data);
+    const draft={id,parent,writer:this.writer,revision:this.base({parent,revision:this.baseRevision}),payload:compact,at:Date.now()};
     // Each tab owns an immutable draft. Never replace another tab's pending edit.
     this.storage.setItem(this.prefix+'draft/'+id,JSON.stringify(draft));
     this.frame=id;
     this.viewPayload=data;
-    this.storage.setItem(this.prefix+'cache',JSON.stringify({state:data,frame:id,revision:this.baseRevision}));
+    this.storage.setItem(this.prefix+'cache',JSON.stringify({state:compact,frame:id,revision:this.baseRevision}));
     // Only compact this writer's own causal ancestors, after the newer full
     // snapshot is durable. Small lineage links keep stale-tab forks and upload
     // receipts meaningful without storing a full backup for every click.
@@ -57,12 +78,13 @@ export class JournalRepository {
     for(const draft of drafts)this.storage.setItem(this.prefix+'ack/'+draft.id,String(head.revision));
     for(const draft of drafts)this.storage.removeItem(this.prefix+'draft/'+draft.id);
     this.baseRevision=head.revision;
-    this.storage.setItem(this.prefix+'baseline',JSON.stringify(head));
+    this.storage.setItem(this.prefix+'baseline',JSON.stringify({...head,payload:journalState(head.payload)}));
   }
   adopt(head) {
     const payload=parseState(head.payload);
-    this.storage.setItem(this.prefix+'cache',JSON.stringify({state:payload,frame:null,revision:head.revision}));
-    this.storage.setItem(this.prefix+'baseline',JSON.stringify({...head,payload}));
+    const compact=journalState(payload);
+    this.storage.setItem(this.prefix+'cache',JSON.stringify({state:compact,frame:null,revision:head.revision}));
+    this.storage.setItem(this.prefix+'baseline',JSON.stringify({...head,payload:compact}));
     this.frame=null;this.baseRevision=head.revision;
     this.viewPayload=payload;
   }
@@ -101,7 +123,7 @@ export class SnapshotSync {
     const payload=this.merge(this.unpack(saved.payload),leaf.payload);
     // Keep the original draft if a lesson or a newer edit began during the upload.
     if(!this.apply(copy(payload))){this.setStatus('deferred');return true;}
-    this.repo.acknowledge(drafts,saved);
+    this.repo.acknowledge(drafts,{...saved,payload});
     this.repo.adopt({...saved,payload});
     this.conflict=null;this.setStatus('saved');return true;
   }

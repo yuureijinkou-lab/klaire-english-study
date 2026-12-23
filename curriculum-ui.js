@@ -1,5 +1,40 @@
 import {BOOKS, REFERENCE_URL, lessonKey} from './curriculum.js';
 
+// One suggested starting point per reading. These are study links, not official lesson labels.
+// Book One pairs each dialogue with the following exercise. Book Two has one reading per lesson.
+const readingGrammar = {
+  1: [
+    'demonstratives', 16, 14, 17, 14, 'possessive-nouns', 25, 'demonstratives', 'noun-plurals', 14,
+    'one-ones', 'one-ones', 15, 24, 18, 2, 2, 'prepositions-movement', 5, 18,
+    21, 22, 27, 1, 'questions-negative', 1, 'adverb-position', 1, 2, 22,
+    28, 28, 'reflexive-reciprocal', 3, 3, 'questions-negative', 25, 3, 24, 28,
+    15, 6, 7, 6, 8, 'future-arrangements', 5, 24, 23, 27,
+    40, 26, 'object-infinitive', 25, 21, 'comparison-details', 'short-agreement', 22, 4, 9,
+    39, 39, 28, 29, 29, 29, 41, 41, 35, 40, 30, 30
+  ],
+  2: [
+    3, 2, 3, 6, 7, 20, 4, 25, 24, 30, 6, 5,
+    'future-arrangements', 9, 41, 35, 28, 15, 27, 33, 30, 24, 6, 41,
+    17, 3, 9, 6, 30, 20, 34, 'comparison-details', 24, 30, 3, 5,
+    13, 9, 41, 35, 28, 33, 27, 33, 30, 24, 3, 41,
+    38, 33, 6, 6, 9, 4, 34, 'comparison-details', 24, 30, 35, 5,
+    12, 9, 41, 35, 28, 30, 27, 33, 30, 24, 6, 3,
+    10, 38, 3, 1, 30, 6, 41, 30, 24, 30, 35, 5,
+    13, 4, 41, 35, 28, 33, 27, 32, 30, 24, 9, 1
+  ]
+};
+export function suggestedGrammarId(book,lesson) {
+  lessonKey(book,lesson);
+  const topic=readingGrammar[book][book===1?Math.floor((lesson-1)/2):lesson-1];
+  return typeof topic==='number'?'grammar-'+String(topic).padStart(3,'0'):'grammar-extra-'+topic;
+}
+
+export function readingUrl(book,lesson) {
+  lessonKey(book,lesson);
+  const reading=book===1 && lesson%2===0 ? lesson-1 : lesson;
+  return `https://welearn.shanyaohaicuo.com/nce/book-${book}/lesson-${reading}`;
+}
+
 export const COURSE_PAGES = {
   'course-text':'新概念课文',
   'course-words':'新概念单词',
@@ -21,14 +56,15 @@ export function courseSourcePage() {
   <li>手写生词本来自你给的两张照片。中文释义、音标和例句为整理内容。</li>
   <li>一、二册常用短语是按学习水平挑选的表达，例句为独立编写。常用库与逐课库分别显示。</li>
   <li>时态与语法包含独立编写的中文讲解和例句，规则参考 ${link('https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2','British Council 基础语法')}和${link('https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2','进阶语法')}。</li>
-  <li>逐课资料由你按使用的教材版本导入，收录进度按本机记录计算。</li></ul></section>`;
+  <li>逐课词表为独立整理的复习选词，课号参考 ${link('https://www.cnblogs.com/NetPig/p/16730587.html','一册索引')}、${link('https://www.ncego.com/books/words/nce2','二册索引')}。配套复习会重用学过的词。词义和语法推荐请结合手中的版本核对。</li>
+  <li>在线课文和点读由山海作品推荐平台提供，${link('https://welearn.shanyaohaicuo.com/nce/book-1','第一册')}和${link('https://welearn.shanyaohaicuo.com/nce/book-2','第二册')}均在新窗口打开。个人导入的课文只保存在本机，请下载完整备份。</li></ul></section>`;
 }
 
 export function courseHeading(page, entries, lessons, book, selected, esc) {
   const isText=page==='course-text';
   const showBook=page==='course-text'||page==='course-words';
   const info=BOOKS[book];
-  const filled = new Set(entries.map(e=>e.lessonNumber));
+  const filled = new Set(isText?[]:entries.map(e=>e.lessonNumber));
   if(isText) {
     for(let lesson=1;lesson<=info.count;lesson++) {
       const record=lessons[lessonKey(book,lesson)];
@@ -37,22 +73,30 @@ export function courseHeading(page, entries, lessons, book, selected, esc) {
   }
   const options=Array.from({length:info.count},(_,i)=>{
     const lesson=i+1, title=lessons[lessonKey(book,lesson)]?.title;
-    return `<option value="${lesson}"${selected===lesson?' selected':''}>第${lesson}课${title?` · ${esc(title)}`:''}${filled.has(lesson)?'（已收录）':''}</option>`;
+    const hint=isText&&book===1&&lesson%2===0?' · 练习':'';
+    const marker=isText&&filled.has(lesson)?'（已导入）':'';
+    return `<option value="${lesson}"${selected===lesson?' selected':''}>第${lesson}课${title?` · ${esc(title)}`:hint}${marker}</option>`;
   }).join('');
-  return `<section class="page-heading course-page-heading"><div><h1>${COURSE_PAGES[page]}</h1><p>${info.name} · ${info.title} · ${info.count}课</p></div>
+  const summary=isText?`在线阅读 ${book===1?72:96} 篇${filled.size?` · 本机已导入 ${filled.size} 课`:''}`
+    :`${filled.size===info.count?'':`已收录 ${filled.size} / `}${info.count} 课 · ${entries.length} 条`;
+  return `<section class="page-heading course-page-heading"><div><h1>${COURSE_PAGES[page]}</h1><p>${info.name} · ${summary}</p></div>
   <button class="btn" data-action="course-import">批量导入</button></section>
   <div class="course-controls panel">
     ${showBook?`<label>册别<select id="course-book"><option value="1"${book===1?' selected':''}>一册</option><option value="2"${book===2?' selected':''}>二册</option></select></label>`:''}
-    <label>课号<select id="course-lesson">${isText?'':`<option value="0"${selected===0?' selected':''}>本册已收录的全部条目</option>`}${options}</select></label>
-    ${isText?`<div class="button-row course-step"><button class="btn" data-action="course-step" data-step="-1"${selected===1?' disabled':''}>上一课</button><button class="btn" data-action="course-step" data-step="1"${selected===info.count?' disabled':''}>下一课</button></div>`:''}
-    <span>已收录 ${filled.size} / ${info.count} 课${isText?'':` · ${entries.length} 条`}</span>
+    <label>课号<select id="course-lesson">${isText?'':`<option value="0"${selected===0?' selected':''}>本册全部</option>`}${options}</select></label>
+    ${isText||(page==='course-words'&&selected)?`<div class="button-row course-step"><button class="btn" data-action="course-step" data-step="-1"${selected===1?' disabled':''}>上一课</button><button class="btn" data-action="course-step" data-step="1"${selected===info.count?' disabled':''}>下一课</button></div>`:''}
   </div>`;
 }
 
-export function courseLessonText(book, lesson, record, esc) {
+export function courseReadingLink(book,lesson) {
+  const paired=book===1&&lesson%2===0;
+  return `<a class="text-button" target="_blank" rel="noopener noreferrer" href="${readingUrl(book,lesson)}">${paired?`第${lesson-1}课配套阅读`:'课文与点读'} ↗</a>`;
+}
+
+export function courseLessonText(book, lesson, record, esc, grammar='') {
   return `<section class="panel course-panel"><div class="section-title"><h2>第${lesson}课${record?.title?` · ${esc(record.title)}`:''}</h2><button class="btn" data-action="course-edit">${record?'编辑课文':'添加课文'}</button></div>
+  <div class="button-row">${courseReadingLink(book,lesson)}${grammar}</div>
   ${record?.text?`<div class="course-text" lang="en">${esc(record.text)}</div>`:''}
   ${record?.translation?`<details><summary>中文参考</summary><div class="course-text">${esc(record.translation)}</div></details>`:''}
-  ${!record?.text&&!record?.translation?`<p>${book===1&&lesson%2===0?'本课为图片练习，可添加学习笔记或配套文本。':'本课尚未收录课文。可添加你手头的课文或笔记。'}</p>`:''}
   ${record?.source?`<p class="subtle">资料版本或来源：${esc(record.source)}</p>`:''}</section>`;
 }

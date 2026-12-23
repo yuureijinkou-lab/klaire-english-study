@@ -62,6 +62,13 @@ dialog{border:1px solid #e1e6d8;border-radius:18px;padding:33px;width:min(475px,
 .course-controls select{max-width:min(350px,72vw);width:100%;min-height:42px}.course-search label{flex:1;max-width:400px}.course-search input{min-height:42px}
 #lesson-form,#course-add-form,#course-import-form{display:grid;gap:12px}#lesson-form textarea,#course-add-form textarea,#course-import-form textarea{resize:vertical}
 .course-text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8;margin:14px 0}.course-panel summary{cursor:pointer;font-weight:600}
+.course-word-index .library-index-group{padding:0;border-radius:0;box-shadow:none;border:0;border-top:1px solid #e4eae2}
+.course-word-index .library-index-group summary{padding:14px 0}
+.course-word-index .library-index-group li+li{margin-top:0}
+.course-panel .button-row .text-button{max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:left}
+.course-panel .button-row .text-button .icon{flex-shrink:0}
+.course-panel .course-search label{min-width:0}
+.course-panel .course-search input{width:100%}
 .sidebar nav{overflow:auto;min-height:0}.sidebar .nav-item span{line-height:1.35;overflow-wrap:anywhere}
 @media(max-width:700px){.course-links{grid-template-columns:1fr}.course-panel{padding:15px}.course-panel .section-title{align-items:flex-start;flex-wrap:wrap}.course-panel .section-title .btn{min-height:36px}.mobile-nav{grid-template-columns:repeat(6,minmax(0,1fr))}.mobile-nav .nav-item{padding-inline:2px}}
 
@@ -639,6 +646,19 @@ dialog{border:1px solid #e1e6d8;border-radius:18px;padding:33px;width:min(475px,
 .course-controls.panel { padding: 12px 15px; margin: 0 0 18px; }
 .course-controls .course-step { margin: 0; }
 .course-controls .course-step .btn { min-height: 42px; }
+.course-panel .course-list-title { align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.course-panel .course-practice { margin: 0 0 8px; gap: 8px; }
+.course-panel .course-practice button { flex: 1 1 auto; max-width: 210px; padding-inline: 8px; }
+.course-panel .course-practice small { flex-basis: 100%; }
+.course-panel .course-word-index { gap: 0; }
+@media (max-width: 700px) {
+  .course-controls .course-step { width: 100%; }
+  .course-controls .course-step button { flex: 1 1 0; }
+  .course-page-heading { align-items: center; margin-bottom: 12px; }
+  .course-page-heading > div { min-width: 0; }
+  .course-page-heading > div > p { font-size: 14px; margin-top: 4px; }
+  .course-controls.panel { margin-bottom: 12px; gap: 10px; }
+}
 @media (max-width: 700px) {
   .task-panel { gap: 14px; padding: 18px; }
   .task-panel h1 { font-size: 25px; }

@@ -1,6 +1,6 @@
 import { cloneStudyData } from './compat.js';
 import {LESSON_MODULES, lessonKey, validateLessons} from './curriculum.js';
-import { SEED_ENTRIES } from './data.js?v=book2-v1';
+import { SEED_ENTRIES } from './data.js?v=course-1';
 import { validateWordStudy } from './word-study.js';
 
 export const SCHEMA_VERSION = 3;
@@ -51,6 +51,25 @@ export function reviewIdentity(state, entryOrId) {
   return entry ? sharedReviewIdentity(entry) ?? entry.id : entryOrId;
 }
 
+// One index per entries array, shared by list rows, counts and queues. A normal
+// edit replaces the state. Check the prompt again below for in-place edits.
+const reviewGroups = new WeakMap();
+function relatedCards(entries,identity) {
+  let index=reviewGroups.get(entries);
+  if(!index||index.length!==entries.length){
+    const groups=new Map();
+    for(const card of entries){
+      const key=sharedCards.get(card.id)?.identity ?? sharedReviewIdentity(card);
+      if(!key)continue;
+      if(!groups.has(key))groups.set(key,[]);
+      groups.get(key).push(card);
+    }
+    index={length:entries.length,groups};
+    reviewGroups.set(entries,index);
+  }
+  return index.groups.get(identity) || [];
+}
+
 export function reviewProgress(state, entryOrId) {
   const entry = typeof entryOrId==='string' ? state.entries.find(card=>card.id===entryOrId) : entryOrId;
   const identity = entry && sharedReviewIdentity(entry);
@@ -61,7 +80,7 @@ export function reviewProgress(state, entryOrId) {
   let reviewCount = 0;
   let lapses = 0;
   const latestIds = new Set();
-  for (const card of state.entries) {
+  for (const card of relatedCards(state.entries,identity)) {
     const progress = state.progress[card.id];
     if (!progress || sharedReviewIdentity(card)!==identity) continue;
     reviewCount += progress.reviewCount;

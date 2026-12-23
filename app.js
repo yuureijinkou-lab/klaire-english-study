@@ -1,10 +1,11 @@
 import { cloneStudyData, studyUuid, prepareStudyDialog } from './compat.js';
-import { SEED_ENTRIES } from './data.js?v=book2-v1';
-import { SCHEMA_VERSION, STORAGE_KEY, DAY, NEW_PER_DAY_OPTIONS, kindFor, createState, prepareState, validateState, exportObject, activeEntries, isDue, reviewIdentity, reviewProgress, schedule, recordReview, recordSpelling, checkSpelling, makeQueue, stats } from './core.js?v=study-flow-v4';
+import { SEED_ENTRIES } from './data.js?v=course-1';
+import { SCHEMA_VERSION, STORAGE_KEY, DAY, NEW_PER_DAY_OPTIONS, kindFor, createState, prepareState, validateState, exportObject, activeEntries, isDue, reviewIdentity, reviewProgress, schedule, recordReview, recordSpelling, checkSpelling, makeQueue, stats } from './core.js?v=course-1';
 import { BOOKS, LESSON_MODULES, lessonKey, lessonFields, parseEntryLines, parseLessonText, planLessonImport, planWordImport } from './curriculum.js';
-import { COURSE_PAGES, courseSourcePage, courseHeading, courseLessonText } from './curriculum-ui.js';
+import { COURSE_PAGES, courseSourcePage, courseHeading, courseLessonText, courseReadingLink, suggestedGrammarId } from './curriculum-ui.js?v=course-1';
+import { isRevisionLesson } from './course-words.js';
 import { KLAIRE_REVIEW_TOPICS } from './klaire-review.js';
-import { REVIEW_SCENES, focusTopicForCard, lastFocusTopic, nextScheduledReview, recentlyStuck } from './review-dashboard.js?v=separate-new-cards-v1';
+import { REVIEW_SCENES, focusTopicForCard, lastFocusTopic, nextScheduledReview, recentlyStuck } from './review-dashboard.js?v=course-1';
 import { GRAMMAR_BRANCHES, TENSE_TIMELINES, renderGrammarMap } from './grammar-map.js?v=study-audio-v2';
 import { GUIDE_VIEWS, PEOPLE, guideAudio, guideExampleAudio, googlePronunciationButton, phonemeAudioUrl, renderPhoneticGuide } from './grammar-reference.js?v=local-audio-v5';
 import { CLAUSE_GROUPS } from './grammar-clauses.js?v=study-audio-v2';
@@ -13,11 +14,11 @@ import { GRAMMAR_BREAKDOWNS } from './grammar-breakdowns.js';
 import { BASIC_WORD_GROUPS } from './basic-words.js';
 import { STUDY_WORD_GROUPS } from './study-groups.js';
 import { partOfSpeechLabel, planWordStudyImport, studyExamples, relatedReviewIds } from './word-study.js';
-import { BrowserRepository } from './repository.js';
-import { createCloud } from './cloud.js?v=password-reset-v1';
+import { BrowserRepository } from './repository.js?v=course-1';
+import { createCloud } from './cloud.js?v=course-1';
 import { createMobileSpeech } from './mobile-speech.js?v=local-audio-v5';
 import { naturalAudio } from './natural-audio.js?v=google-voice-v2';
-import { britishAudio } from './british-audio.js?v=british-v1';
+import { britishAudio } from './british-audio.js?v=course-1';
 import { wordAudio } from './word-audio.js?v=word-audio-v6';
 
 const $ = s => document.querySelector(s);
@@ -63,8 +64,8 @@ const modules = {
   nce1:{title:'新概念一册常用短语',subtitle:'按一册学习水平整理的常用搭配和句型。',eyebrow:'常用精选',icon:'chat',short:'一册常用',description:'固定搭配与常用句型'},
   nce2:{title:'新概念二册常用短语',subtitle:'按二册学习水平整理的常用搭配和句型。',eyebrow:'常用精选',icon:'chat',short:'二册常用',description:'动词搭配、叙事和常用句型'},
   grammar:{title:'时态与语法',subtitle:'一、二册重点知识。先看讲解，再翻卡复习。',eyebrow:'语法复习',icon:'syntax',short:'语法',description:'一册基础、二册进阶与两册共有知识'},
-  'course-words':{title:'新概念单词',icon:'letters',short:'单词'},
-  'course-phrases':{title:'新概念逐课短语',icon:'chat',short:'短语'}
+  'course-words':{title:'新概念单词',eyebrow:'新概念逐课单词',icon:'letters',short:'单词'},
+  'course-phrases':{title:'新概念逐课短语',eyebrow:'新概念逐课短语',icon:'chat',short:'短语'}
 };
 const libraryModules=Object.entries(modules).filter(([key])=>!LESSON_MODULES.includes(key));
 const commonModules=['nce1','nce2'];
@@ -317,34 +318,62 @@ function matchesCourseSearch(e) {
   const query=ui.search.trim().toLowerCase();
   return [e.en,e.zh,e.notes].some(value=>value.toLowerCase().includes(query));
 }
+function courseGrammar(book,lesson) {
+  const card=findEntry(suggestedGrammarId(book,lesson));
+  if(!card||card.deletedAt||card.kind!=='grammar')return '';
+  return `<button type="button" class="text-button" data-action="detail" data-id="${card.id}">相关语法 · ${esc(card.title.split('：')[0])}${icon('chevron')}</button>`;
+}
 function renderCourse() {
   const scope=courseScope();
   const {page,book,lesson,entries}=scope;
   const isText=page==='course-text';
   const record=lesson?state.lessons[lessonKey(book,lesson)]:null;
   return courseHeading(page,entries,state.lessons,book,lesson,esc)
-    +(isText?courseLessonText(book,lesson,record,esc):'')
+    +(isText?courseLessonText(book,lesson,record,esc,courseGrammar(book,lesson)):'')
     +renderCourseEntries(scope)
     +(isText?renderCourseEntries(courseScope('course-phrases')):'');
 }
 function courseEntriesAreSearchable({page,module}) {
   return page!=='course-text'||module==='course-words';
 }
+function courseWordList({book,lesson},visible) {
+  const groups=new Map();
+  for(const card of visible){
+    if(!groups.has(card.lessonNumber))groups.set(card.lessonNumber,[]);
+    groups.get(card.lessonNumber).push(card);
+  }
+  return `<div class="library-index course-word-index">${[...groups].sort(([a],[b])=>a-b).map(([n,cards],index)=>{
+    const open=lesson||ui.search.trim()||index===0;
+    const label=isRevisionLesson(book,n)?' · 配套复习':'';
+    if(lesson)return `<div class="library-index-group">${label?'<small>配套复习</small>':''}<ul>${cards.map(libraryIndexRow).join('')}</ul></div>`;
+    return `<details class="library-index-group" data-course-group="${n}" ${open?'open':''}>
+      <summary><strong>第${n}课${label}</strong><span>${cards.length} 条</span></summary>
+      <div class="button-row"><button type="button" class="text-button" data-action="course-pick" data-lesson="${n}">只看这课${icon('chevron')}</button></div>
+      <ul>${open?cards.map(libraryIndexRow).join(''):''}</ul></details>`;
+  }).join('')}</div>`;
+}
 function renderCourseEntries(scope) {
-  const {module,lesson,selected}=scope;
+  const {module,lesson,selected,book,page}=scope;
   const label=module==='course-words'?'单词':'短语';
   const searchable=courseEntriesAreSearchable(scope);
   const visible=searchable?selected.filter(matchesCourseSearch):selected;
-  return `<section class="panel course-panel"><div class="section-title"><h2>${lesson?`第${lesson}课${label}`:`本册${label}`} <span class="subtle">${selected.length} 条</span></h2><div class="button-row">${visible.length?renderReviewButtons(module,{scopedIds:visible.map(entry=>entry.id),action:'course-review',groupLabel:label}):''}<button class="btn" data-action="course-add" data-module="${module}">${lesson?'添加'+label:'按课添加'}</button></div></div>
+  const searching=searchable&&ui.search.trim();
+  return `<section class="panel course-panel">
+    <div class="section-title course-list-title">
+      <h2>${searching?'搜索结果':lesson?`第${lesson}课${label}`:`本册${label}`} ${lesson||searching?`<span class="subtle">${visible.length} 条</span>`:''}</h2>
+      <button class="text-button" data-action="course-add" data-module="${module}">${icon('plus')}${lesson?'添加'+label:'按课添加'}</button>
+    </div>
+    ${visible.length?`<div class="button-row course-practice">${renderReviewButtons(module,{scopedIds:visible.map(entry=>entry.id),action:'course-review',groupLabel:label})}</div>`:''}
+    ${lesson&&page==='course-words'?`<div class="button-row">${courseReadingLink(book,lesson)}${courseGrammar(book,lesson)}</div>`:''}
     ${!selected.length?`<p>此范围尚未收录${label}。可以按课粘贴，或使用「批量导入」。</p>`:''}
-    ${searchable&&selected.length?`<form id="course-search-form" class="course-search"><label>搜索${label}<input name="query" type="search" value="${esc(ui.search)}" placeholder="输入英文或中文"></label><button class="btn" type="submit">搜索</button></form>`:''}
+    ${searchable&&selected.length?`<form id="course-search-form" class="course-search"><label><span class="sr-only">搜索${label}</span><input name="query" type="search" value="${esc(ui.search)}" placeholder="搜索${lesson?'本课':'本册'}英文或中文"></label><button class="btn" type="submit">搜索</button></form>`:''}
     ${selected.length&&!visible.length?'<p>没有找到匹配词条。</p>':''}
-    <div class="entry-grid phrases">${visible.slice(0,ui.limit).map(entryCard).join('')}</div>
-    ${visible.length>ui.limit?`<button class="btn course-more" data-action="course-more">再看 ${Math.min(24,visible.length-ui.limit)} 条</button>`:''}</section>`;
+    ${module==='course-words'?courseWordList(scope,visible):`<div class="entry-grid phrases">${visible.slice(0,ui.limit).map(entryCard).join('')}</div>`}
+    ${module!=='course-words'&&visible.length>ui.limit?'<button class="btn course-more" data-action="course-more">查看更多</button>':''}</section>`;
 }
 function libraryIndexRow(e) {
   const id=esc(e.id), title=esc(entryTitle(e));
-  const isWord=e.module==='words';
+  const isWord=e.kind==='word';
   const pos=isWord?wordPos(e):'';
   return `<li class="library-index-row${isWord?' word-row':''}">
     <button type="button" class="library-index-row-open" data-action="detail" data-id="${id}">
@@ -1347,8 +1376,13 @@ function speak(text,slow=false,button,word=false) {
   const prepared=mobileSpeech.available()?mobileSpeech.prepare():undefined;
   const previewDevice=button?.dataset?.action==='test-voice'&&state.settings.voiceURI;
   const accent=state.settings.accent;
-  const leda=naturalAudio.get(`${accent}\n${text}`);
-  const british=accent==='en-GB'&&britishAudio.get(text);
+  // A verb and a noun can have different stress even when the spelling matches.
+  const card=word&&button?.dataset?.id?findEntry(button.dataset.id):null;
+  const variant=card?.module==='course-words'&&(
+    (text==='present'&&card.ipa==='prɪˈzent')||(text==='close'&&card.ipa==='kləʊs'));
+  const recordingKey=variant?`${text} /${card.ipa}/`:text;
+  const leda=naturalAudio.get(`${accent}\n${recordingKey}`);
+  const british=accent==='en-GB'&&britishAudio.get(recordingKey);
   const clip=wordAudio.get(text);
   const recordings=[];
   if(leda)recordings.push(`./audio/natural/${leda}`);
@@ -1566,6 +1600,9 @@ document.addEventListener('click',event=>{
   else if(action==='word-study-import')openWordStudyImport();
   else if(action==='course-edit')editCourseText();
   else if(action==='course-add')addCourseEntries(b.dataset.module);
+  else if(action==='course-pick'){
+    ui.courseLesson=Number(b.dataset.lesson);ui.search='';showPage();
+  }
   else if(action==='course-step'){
     const {book,lesson}=courseScope();
     ui.courseLesson=Math.min(BOOKS[book].count,Math.max(1,lesson+Number(b.dataset.step)));
@@ -1609,6 +1646,13 @@ document.addEventListener('input',event=>{
 });
 document.addEventListener('toggle',event=>{
   const details=event.target;
+  if(details.dataset?.courseGroup && details.isConnected && details.open && ui.page==='course-words'){
+    const list=details.querySelector('ul');
+    if(!list.children.length)list.innerHTML=courseScope().selected
+      .filter(card=>card.lessonNumber===Number(details.dataset.courseGroup)&&matchesCourseSearch(card))
+      .map(libraryIndexRow).join('');
+    return;
+  }
   const group=details.dataset?.indexGroup;
   if(group===undefined||!details.isConnected||!usesLibraryIndex(ui.page)||isLibraryFiltered())return;
   const openGroups=openLibraryGroups[ui.page];
