@@ -1,7 +1,7 @@
-import {BOOKS, REFERENCE_URL, lessonKey} from './curriculum.js';
+import {BOOKS, REFERENCE_URL, lessonKey} from './curriculum.js?v=course-3';
 
 // One suggested starting point per reading. These are study links, not official lesson labels.
-// Book One pairs each dialogue with the following exercise. Book Two has one reading per lesson.
+// Book One pairs each dialogue with the following exercise. Books Two to Four have one reading per lesson.
 const readingGrammar = {
   1: [
     'demonstratives', 16, 14, 17, 14, 'possessive-nouns', 25, 'demonstratives', 'noun-plurals', 14,
@@ -21,6 +21,17 @@ const readingGrammar = {
     12, 9, 41, 35, 28, 30, 27, 33, 30, 24, 6, 3,
     10, 38, 3, 1, 30, 6, 41, 30, 24, 30, 35, 5,
     13, 4, 41, 35, 28, 33, 27, 32, 30, 24, 9, 1
+  ],
+  3: [
+    30,10,9,34,41,4,30,39,38,9, 41,36,29,42,3,37,39,6,33,25,
+    9,31,40,41,30,39,37,38,25,30, 34,30,9,39,38,25,36,37,4,33,
+    25,39,38,30,35,33,6,29,30,38, 37,39,30,36,38,40,39,9,33,35
+  ],
+  4: [
+    30,21,38,39,33,40,25,30,38,9,39,35,
+    6,25,30,38,39,35,29,36,38,39,30,40,
+    33,38,9,30,25,39,40,38,30,35,39,36,
+    38,39,30,25,40,35,38,39,36,33,37,35
   ]
 };
 export function suggestedGrammarId(book,lesson) {
@@ -40,12 +51,14 @@ export const COURSE_PAGES = {
   'course-words':'新概念单词',
   'course-phrases-1':'新概念一册逐课短语',
   'course-phrases-2':'新概念二册逐课短语',
+  'course-phrases-3':'新概念三册逐课短语',
+  'course-phrases-4':'新概念四册逐课短语',
   sources:'资料来源'
 };
 
 export function courseSourcePage() {
   const link=(url,label)=>`<a href="${url.replace(/&/g,'&amp;')}" target="_blank" rel="noopener noreferrer">${label}</a>`;
-  return `<section class="page-heading"><div><h1>资料来源</h1><p>教材版次和参考入口核对于 2026-11-18。</p></div></section>
+  return `<section class="page-heading"><div><h1>资料来源</h1><p>教材版次和参考入口。</p></div></section>
   <section class="panel course-panel"><h2>新概念英语智慧版</h2>
   <ul>${Object.entries(BOOKS).map(([num,b])=>`<li>${link(b.url,`${b.name} · ${b.title}`)}，${b.count}课，ISBN ${b.isbn}${num==='2'?` · ${link('https://space.zjgsu.edu.cn/mspace/searchDetailLocal/mc7975ac9ecdc879e1526fbd3adcd5f81','课数书目核对')}`:''}</li>`).join('')}</ul>
   <p>一册单数课为对话或短文，双数课以图片练习为主。课号按上述版本设置，导入时请填写你手上资料的版本。</p>
@@ -56,8 +69,8 @@ export function courseSourcePage() {
   <li>手写生词本来自你给的两张照片。中文释义、音标和例句为整理内容。</li>
   <li>一、二册常用短语是按学习水平挑选的表达，例句为独立编写。常用库与逐课库分别显示。</li>
   <li>时态与语法包含独立编写的中文讲解和例句，规则参考 ${link('https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2','British Council 基础语法')}和${link('https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2','进阶语法')}。</li>
-  <li>逐课词表为独立整理的复习选词，课号参考 ${link('https://www.cnblogs.com/NetPig/p/16730587.html','一册索引')}、${link('https://www.ncego.com/books/words/nce2','二册索引')}。配套复习会重用学过的词。词义和语法推荐请结合手中的版本核对。</li>
-  <li>在线课文和点读由山海作品推荐平台提供，${link('https://welearn.shanyaohaicuo.com/nce/book-1','第一册')}和${link('https://welearn.shanyaohaicuo.com/nce/book-2','第二册')}均在新窗口打开。个人导入的课文只保存在本机，请下载完整备份。</li></ul></section>`;
+  <li>逐课词表为独立整理的复习选词，课号参考 ${link('https://www.cnblogs.com/NetPig/p/16730587.html','一册索引')}、${link('https://www.ncego.com/books/words/nce2','二册索引')}、${link('https://www.ncego.com/books/words/nce3','三册索引')}、${link('https://www.ncego.com/books/words/nce4','四册索引')}。配套复习会重用学过的词。词义和语法推荐请结合手中的版本核对。</li>
+  <li>在线课文和点读由山海作品推荐平台提供，${link('https://welearn.shanyaohaicuo.com/nce/book-1','第一册')}、${link('https://welearn.shanyaohaicuo.com/nce/book-2','第二册')}、${link('https://welearn.shanyaohaicuo.com/nce/book-3','第三册')}和${link('https://welearn.shanyaohaicuo.com/nce/book-4','第四册')}均在新窗口打开。个人导入的课文只保存在本机，请下载完整备份。</li></ul></section>`;
 }
 
 export function courseHeading(page, entries, lessons, book, selected, esc) {
@@ -77,12 +90,12 @@ export function courseHeading(page, entries, lessons, book, selected, esc) {
     const marker=isText&&filled.has(lesson)?'（已导入）':'';
     return `<option value="${lesson}"${selected===lesson?' selected':''}>第${lesson}课${title?` · ${esc(title)}`:hint}${marker}</option>`;
   }).join('');
-  const summary=isText?`在线阅读 ${book===1?72:96} 篇${filled.size?` · 本机已导入 ${filled.size} 课`:''}`
+  const summary=isText?`在线阅读 ${book===1?72:info.count} 篇${filled.size?` · 本机已导入 ${filled.size} 课`:''}`
     :`${filled.size===info.count?'':`已收录 ${filled.size} / `}${info.count} 课 · ${entries.length} 条`;
   return `<section class="page-heading course-page-heading"><div><h1>${COURSE_PAGES[page]}</h1><p>${info.name} · ${summary}</p></div>
   <button class="btn" data-action="course-import">批量导入</button></section>
   <div class="course-controls panel">
-    ${showBook?`<label>册别<select id="course-book"><option value="1"${book===1?' selected':''}>一册</option><option value="2"${book===2?' selected':''}>二册</option></select></label>`:''}
+    ${showBook?`<label>册别<select id="course-book">${Object.entries(BOOKS).map(([key,info])=>`<option value="${key}"${book===Number(key)?' selected':''}>${info.name}</option>`).join('')}</select></label>`:''}
     <label>课号<select id="course-lesson">${isText?'':`<option value="0"${selected===0?' selected':''}>本册全部</option>`}${options}</select></label>
     ${isText||(page==='course-words'&&selected)?`<div class="button-row course-step"><button class="btn" data-action="course-step" data-step="-1"${selected===1?' disabled':''}>上一课</button><button class="btn" data-action="course-step" data-step="1"${selected===info.count?' disabled':''}>下一课</button></div>`:''}
   </div>`;

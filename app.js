@@ -1,11 +1,11 @@
 import { cloneStudyData, studyUuid, prepareStudyDialog } from './compat.js';
-import { SEED_ENTRIES } from './data.js?v=course-2';
-import { SCHEMA_VERSION, STORAGE_KEY, DAY, NEW_PER_DAY_OPTIONS, kindFor, createState, prepareState, validateState, exportObject, activeEntries, isDue, reviewIdentity, reviewProgress, schedule, recordReview, recordSpelling, checkSpelling, makeQueue, stats } from './core.js?v=course-2';
-import { BOOKS, LESSON_MODULES, lessonKey, lessonFields, parseEntryLines, parseLessonText, planLessonImport, planWordImport } from './curriculum.js';
-import { COURSE_PAGES, courseSourcePage, courseHeading, courseLessonText, courseReadingLink, suggestedGrammarId } from './curriculum-ui.js?v=course-2';
-import { isRevisionLesson } from './course-words.js?v=course-2';
+import { SEED_ENTRIES } from './data.js?v=course-3';
+import { SCHEMA_VERSION, STORAGE_KEY, DAY, NEW_PER_DAY_OPTIONS, kindFor, createState, prepareState, validateState, exportObject, activeEntries, isDue, reviewIdentity, reviewProgress, schedule, recordReview, recordSpelling, checkSpelling, makeQueue, stats } from './core.js?v=course-3';
+import { BOOKS, LESSON_MODULES, lessonKey, lessonFields, parseEntryLines, parseLessonText, planLessonImport, planWordImport } from './curriculum.js?v=course-3';
+import { COURSE_PAGES, courseSourcePage, courseHeading, courseLessonText, courseReadingLink, suggestedGrammarId } from './curriculum-ui.js?v=course-3';
+import { isRevisionLesson } from './course-words.js?v=course-3';
 import { KLAIRE_REVIEW_TOPICS } from './klaire-review.js';
-import { REVIEW_SCENES, focusTopicForCard, lastFocusTopic, nextScheduledReview, recentlyStuck } from './review-dashboard.js?v=course-2';
+import { REVIEW_SCENES, focusTopicForCard, lastFocusTopic, nextScheduledReview, recentlyStuck } from './review-dashboard.js?v=course-3';
 import { GRAMMAR_BRANCHES, TENSE_TIMELINES, renderGrammarMap } from './grammar-map.js?v=study-audio-v2';
 import { GUIDE_VIEWS, PEOPLE, guideAudio, guideExampleAudio, googlePronunciationButton, phonemeAudioUrl, renderPhoneticGuide } from './grammar-reference.js?v=local-audio-v5';
 import { CLAUSE_GROUPS } from './grammar-clauses.js?v=study-audio-v2';
@@ -13,12 +13,12 @@ import { guidanceForCard, grammarStructureText } from './grammar-guidance.js';
 import { GRAMMAR_BREAKDOWNS } from './grammar-breakdowns.js';
 import { BASIC_WORD_GROUPS } from './basic-words.js';
 import { STUDY_WORD_GROUPS } from './study-groups.js';
-import { partOfSpeechLabel, planWordStudyImport, studyExamples, relatedWords, relatedReviewIds } from './word-study.js?v=course-2';
-import { BrowserRepository } from './repository.js?v=course-2';
-import { createCloud } from './cloud.js?v=course-2';
+import { partOfSpeechLabel, planWordStudyImport, studyExamples, relatedWords, relatedReviewIds } from './word-study.js?v=course-3';
+import { BrowserRepository } from './repository.js?v=course-3';
+import { createCloud } from './cloud.js?v=course-3';
 import { createMobileSpeech } from './mobile-speech.js?v=local-audio-v5';
 import { naturalAudio } from './natural-audio.js?v=google-voice-v2';
-import { britishAudio } from './british-audio.js?v=course-2';
+import { britishAudio } from './british-audio.js?v=course-3';
 import { wordAudio } from './word-audio.js?v=word-audio-v6';
 
 const $ = s => document.querySelector(s);
@@ -92,7 +92,7 @@ const pageName=page=>pageNames[page]||COURSE_PAGES[page]||modules[page]?.title;
 const subpageParents={
   focus:'home', stuck:'home', situations:'phrases', 'grammar-map':'grammar', pronunciation:'words',
   daily:'phrases', travel:'phrases', nce1:'phrases', nce2:'phrases',
-  'course-text':'course', 'course-words':'course','course-phrases-1':'course','course-phrases-2':'course',sources:'course'
+  'course-text':'course', 'course-words':'course','course-phrases-1':'course','course-phrases-2':'course','course-phrases-3':'course','course-phrases-4':'course',sources:'course'
 };
 let storageOK = true;
 let corruptRaw = null;
@@ -185,7 +185,7 @@ function renderRelatedWords(entry, session) {
   const matchCount = session ? extraReviewCards(entry,session).length : 0;
   const list = rows => `<ul>${rows.map(({ en, zh }) => `<li><div><strong lang="en">${esc(en)}</strong><p class="word-study-meaning">${esc(zh)}</p></div>${relatedAudio(en)}</li>`).join('')}</ul>`;
   const more = session && links.length > 1;
-  return `<section class="word-study-box"><div class="word-study-heading"><h3>相关词</h3>
+  return `<section class="word-study-box"><div class="word-study-heading"><h3>${entry.module==='course-words'&&entry.bookNumber>=3?'同课与邻课词汇':'相关词'}</h3>
     ${matchCount ? `<button type="button" class="btn small" data-action="review-related" aria-label="把 ${matchCount} 张同义项的词卡加入本轮">加入本轮 · ${matchCount} 张</button>` : ''}</div>
     ${list(more ? links.slice(0,1) : links)}
     ${more ? `<details class="review-more related-more"><summary>其余 ${links.length-1} 条</summary>${list(links.slice(1))}</details>` : ''}</section>`;
@@ -280,6 +280,10 @@ const lessonPhraseLinks=[
   ['course-phrases-1','一册逐课短语','按课号查找','chat'],
   ['course-phrases-2','二册逐课短语','按课号查找','chat']
 ];
+function availableLessonPhrases(){
+  return [...lessonPhraseLinks, ...[3,4].filter(book=>activeEntries(state,'course-phrases').some(e=>e.bookNumber===book))
+    .map(book=>['course-phrases-'+book,BOOKS[book].name+'逐课短语','按课号查找','chat'])];
+}
 function referenceFeatureContent(ic,title,description) {
   return `<span class="reference-feature-icon">${icon(ic)}</span><span class="reference-feature-copy"><strong>${title}</strong><span>${description}</span></span>${icon('chevron','reference-feature-chevron')}`;
 }
@@ -296,19 +300,19 @@ function renderPhraseHub() {
   return `<section class="page-heading phrase-hub-heading"><h1>短语</h1><div class="review-entry-actions">${renderReviewButtons('phrases')}</div></section><div class="catalog">
     ${linkSection('日常与旅行',[...links.slice(0,2),['situations','场景复习','出行、预约、酒店等常用对话','chat']])}
     ${linkSection('新概念常用短语',links.slice(2),'适合集中复习的常用搭配和句型。')}
-    ${linkSection('教材逐课短语',lessonPhraseLinks,'按课号查找已收录的短语。')}
+    ${linkSection('教材逐课短语',availableLessonPhrases(),'按课号查找已收录的短语。')}
   </div>`;
 }
 function renderCourseHub() {
-  return `<section class="page-heading"><div><h1>新概念教材</h1><p>一册 ${BOOKS[1].count} 课 · 二册 ${BOOKS[2].count} 课</p></div><button class="btn" data-nav="sources">资料来源</button></section>
+  return `<section class="page-heading"><div><h1>新概念教材</h1><p>${Object.values(BOOKS).map(b=>b.name+' '+b.count+' 课').join(' · ')}</p></div><button class="btn" data-nav="sources">资料来源</button></section>
     <div class="catalog">${linkSection('课文与单词',[
       ['course-text','课文','选课阅读，下方查看本课单词和短语','book'],
       ['course-words','逐课单词','按册浏览，也可筛选到一课','letters']
-    ])}${linkSection('逐课短语',lessonPhraseLinks)}</div>`;
+    ])}${linkSection('逐课短语',availableLessonPhrases())}</div>`;
 }
 function courseScope(requestedModule) {
   const page=ui.page;
-  const book=page.endsWith('-2')?2:page.endsWith('-1')?1:ui.courseBook;
+  const book=page.startsWith('course-phrases-')?Number(page.slice(-1)):ui.courseBook;
   const module=(page==='course-text'&&requestedModule!=='course-phrases')||page==='course-words'?'course-words':'course-phrases';
   const lesson=ui.courseLesson || (page==='course-text'?1:0);
   const entries=activeEntries(state,module).filter(e=>e.bookNumber===book);
@@ -647,7 +651,7 @@ function renderHome(s) {
       </div></section>
       <section class="home-course-entry collection-grid" aria-label="新概念教材"><button type="button" class="collection textbook-card" data-nav="course">
         <div class="collection-top"><span class="collection-icon">${icon('book')}</span></div><h3>新概念教材</h3><p>课文、逐课单词和短语</p>
-        <div class="collection-count">${icon('chevron')}</div><div class="textbook-card-rule" aria-hidden="true"></div><div class="collection-bottom"><span>一册 · ${BOOKS[1].count} 课</span><span>二册 · ${BOOKS[2].count} 课</span></div>
+        <div class="collection-count">${icon('chevron')}</div><div class="textbook-card-rule" aria-hidden="true"></div><div class="collection-bottom"><span>一至四册</span><span>共 ${Object.values(BOOKS).reduce((sum,b)=>sum+b.count,0)} 课</span></div>
       </button></section>
       <div><button type="button" class="text-button" data-nav="settings">${icon('settings')} 备份与设置</button></div>
     </div>
@@ -757,7 +761,7 @@ function beginnerPriority(entry) {
   if(entry.kind==='grammar')return firstGrammarCards.has(entry.id)?0:entry.book==='二册进阶'?2:1;
   if(entry.kind==='word'){
     if(entry.scene===handwrittenCategories[0]||BASIC_WORD_GROUPS.some(group=>group.name===entry.scene))return 0;
-    return entry.scene===handwrittenCategories[1]||entry.bookNumber===2?2:1;
+    return entry.bookNumber || (entry.scene===handwrittenCategories[1]?2:1);
   }
   return entry.module==='daily'||entry.module==='nce1'?0:entry.module==='nce2'||entry.bookNumber===2?2:1;
 }
@@ -1239,7 +1243,7 @@ function courseImportDialog() {
   const {book}=courseScope();
   openModal(`<h2 id="dialog-title">批量导入教材资料</h2><p>粘贴多课内容或选择 TXT 文件。确认后可直接在课文页阅读。</p>
     <form id="course-import-form">
-      <div class="form-grid"><label>册别<select name="book"><option value="1" ${book===1?'selected':''}>一册</option><option value="2" ${book===2?'selected':''}>二册</option></select></label>
+      <div class="form-grid"><label>册别<select name="book">${Object.entries(BOOKS).map(([key,info])=>`<option value="${key}"${book===Number(key)?' selected':''}>${info.name}</option>`).join('')}</select></label>
       <label>资料版本或来源<input name="source" maxlength="300" placeholder="例如：我的课本笔记"></label></div>
       <label>课文及词条<textarea name="content" rows="9" maxlength="1048576" aria-describedby="course-import-help" placeholder="第1课 我的课名&#10;在这里粘贴课文…&#10;&#10;第2课 我的课名&#10;在这里粘贴下一课…"></textarea></label>
       <p id="course-import-help" class="subtle">每课另起一行写「第1课」或「Lesson 1」，后面可加课名。需要分栏时，可加 [中文]、[单词] 或 [短语]。词条每行写「英文｜中文」。</p>

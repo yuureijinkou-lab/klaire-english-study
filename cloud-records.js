@@ -1,4 +1,4 @@
-import { createState, prepareState, reviewIdentity, validateState } from './core.js?v=course-2';
+import { createState, prepareState, reviewIdentity, validateState } from './core.js?v=course-3';
 
 const personalFields = ['notes', 'favorite', 'needsCheck', 'deletedAt'];
 const fold = value => value.normalize('NFKC').trim().toLowerCase().replace(/\s+/g, ' ');

@@ -1,4 +1,4 @@
-import { courseStudy } from './course-support.js?v=course-2';
+import { courseStudy } from './course-support.js?v=course-3';
 
 export function relatedWords(entry) {
   return entry?.wordStudy?.related ?? courseStudy(entry)?.related ?? [];

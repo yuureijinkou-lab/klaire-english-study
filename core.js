@@ -1,7 +1,7 @@
 import { cloneStudyData } from './compat.js';
-import {LESSON_MODULES, lessonKey, validateLessons} from './curriculum.js';
-import { SEED_ENTRIES } from './data.js?v=course-2';
-import { validateWordStudy } from './word-study.js?v=course-2';
+import {LESSON_MODULES, lessonKey, validateLessons} from './curriculum.js?v=course-3';
+import { SEED_ENTRIES } from './data.js?v=course-3';
+import { validateWordStudy } from './word-study.js?v=course-3';
 
 export const SCHEMA_VERSION = 3;
 export const STORAGE_KEY = 'english-garden.v1';

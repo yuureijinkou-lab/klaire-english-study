@@ -1,13 +1,15 @@
 export const BOOKS = {
   1: {name:'一册', title:'英语初阶', count:144, isbn:'978-7-5213-3670-2', url:'https://www.fltrp.com/c/2022-10-20/514394.shtml'},
-  2: {name:'二册', title:'实践与进步', count:96, isbn:'978-7-5213-3671-9', url:'https://www.fltrp.com/c/2022-10-20/514397.shtml'}
+  2: {name:'二册', title:'实践与进步', count:96, isbn:'978-7-5213-3671-9', url:'https://www.fltrp.com/c/2022-10-20/514397.shtml'},
+  3: {name:'三册', title:'培养技能', count:60, isbn:'978-7-5213-3672-6', url:'https://www.fltrp.com/c/2022-10-20/514400.shtml'},
+  4: {name:'四册', title:'流利英语', count:48, isbn:'978-7-5213-3673-3', url:'https://www.fltrp.com/c/2022-10-20/514403.shtml'}
 };
 export const LESSON_MODULES = ['course-words','course-phrases'];
 export const REFERENCE_URL = 'https://m.tingroom.com/?mid=3&aid=39438';
 
 export function lessonKey(book, lesson) {
-  if (![1,2].includes(book) || !Number.isInteger(lesson) || lesson < 1 || lesson > BOOKS[book].count) {
-    throw new Error('课号超出范围。一册为第1–144课，二册为第1–96课。');
+  if (!Number.isInteger(book) || !BOOKS[book] || !Number.isInteger(lesson) || lesson < 1 || lesson > BOOKS[book].count) {
+    throw new Error('课号超出范围。一册为第1–144课，二册为第1–96课，三册为第1–60课，四册为第1–48课。');
   }
   return `${book}-${lesson}`;
 }
@@ -23,7 +25,7 @@ export function lessonFields(value) {
 }
 
 export function validateLessons(input) {
-  if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).length > 240) throw new Error('备份的课文目录格式不正确。');
+  if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).length > 348) throw new Error('备份的课文目录格式不正确。');
   return Object.fromEntries(Object.entries(input).map(([key, value]) => {
     const [book, lesson] = key.split('-').map(Number);
     if (lessonKey(book,lesson) !== key) throw new Error('备份中的课号格式不正确。');
@@ -115,7 +117,7 @@ function importEntry(row, module, bookNumber, lessonNumber, source, id) {
 
 // Return a preview without mutating the current state. Only missing material is added.
 export function planLessonImport(state, records, newId) {
-  if (!Array.isArray(records) || !records.length || records.length > 240) throw new Error('请选择包含 1–240 课的教材资料文件。');
+  if (!Array.isArray(records) || !records.length || records.length > 348) throw new Error('请选择包含 1–348 课的教材资料文件。');
   const lessons = {...state.lessons};
   const entries = [];
   const seenLessons = new Set();
