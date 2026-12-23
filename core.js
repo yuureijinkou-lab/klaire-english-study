@@ -1,7 +1,7 @@
 import { cloneStudyData } from './compat.js';
 import {LESSON_MODULES, lessonKey, validateLessons} from './curriculum.js';
-import { SEED_ENTRIES } from './data.js?v=course-1';
-import { validateWordStudy } from './word-study.js';
+import { SEED_ENTRIES } from './data.js?v=course-2';
+import { validateWordStudy } from './word-study.js?v=course-2';
 
 export const SCHEMA_VERSION = 3;
 export const STORAGE_KEY = 'english-garden.v1';
@@ -312,7 +312,10 @@ export function validateState(input) {
     return { ...Object.fromEntries(['id','module',...fields,'favorite','needsCheck','deletedAt'].map(k => [k, e[k]])),kind,
       ...(grammar?{examples:e.examples.map(x=>({en:x.en,zh:x.zh}))}:{}),
       ...(kind==='word'&&e.wordStudy!==undefined?{wordStudy:validateWordStudy(e.wordStudy)}:{}),
-      ...(lessonEntry?{bookNumber:e.bookNumber,lessonNumber:e.lessonNumber}:{}) };
+      ...(lessonEntry?{bookNumber:e.bookNumber,lessonNumber:e.lessonNumber}:{}),
+      // Preserve the original card ID and any custom scene on older backups.
+      ...(e.module==='course-words' && e.id==='cw-1-68-262033db5b' && e.bookNumber===1 && e.lessonNumber===68
+        ? {lessonNumber:67, ...(e.scene==='一册 · 第68课'?{scene:'一册 · 第67课'}:{})} : {}) };
   });
   const progress = {};
   const entryById=new Map(entries.map(e=>[e.id,e]));

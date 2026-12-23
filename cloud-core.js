@@ -1,6 +1,6 @@
 import { cloneStudyData, studyUuid } from './compat.js';
-import { COURSE_WORDS } from './course-words.js';
-import { validateState } from './core.js?v=course-1';
+import { COURSE_WORDS } from './course-words.js?v=course-2';
+import { validateState } from './core.js?v=course-2';
 
 const copy = value => cloneStudyData(value);
 const same = (a,b) => JSON.stringify(a) === JSON.stringify(b);

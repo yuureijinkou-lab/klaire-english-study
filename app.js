@@ -1,11 +1,11 @@
 import { cloneStudyData, studyUuid, prepareStudyDialog } from './compat.js';
-import { SEED_ENTRIES } from './data.js?v=course-1';
-import { SCHEMA_VERSION, STORAGE_KEY, DAY, NEW_PER_DAY_OPTIONS, kindFor, createState, prepareState, validateState, exportObject, activeEntries, isDue, reviewIdentity, reviewProgress, schedule, recordReview, recordSpelling, checkSpelling, makeQueue, stats } from './core.js?v=course-1';
+import { SEED_ENTRIES } from './data.js?v=course-2';
+import { SCHEMA_VERSION, STORAGE_KEY, DAY, NEW_PER_DAY_OPTIONS, kindFor, createState, prepareState, validateState, exportObject, activeEntries, isDue, reviewIdentity, reviewProgress, schedule, recordReview, recordSpelling, checkSpelling, makeQueue, stats } from './core.js?v=course-2';
 import { BOOKS, LESSON_MODULES, lessonKey, lessonFields, parseEntryLines, parseLessonText, planLessonImport, planWordImport } from './curriculum.js';
-import { COURSE_PAGES, courseSourcePage, courseHeading, courseLessonText, courseReadingLink, suggestedGrammarId } from './curriculum-ui.js?v=course-1';
-import { isRevisionLesson } from './course-words.js';
+import { COURSE_PAGES, courseSourcePage, courseHeading, courseLessonText, courseReadingLink, suggestedGrammarId } from './curriculum-ui.js?v=course-2';
+import { isRevisionLesson } from './course-words.js?v=course-2';
 import { KLAIRE_REVIEW_TOPICS } from './klaire-review.js';
-import { REVIEW_SCENES, focusTopicForCard, lastFocusTopic, nextScheduledReview, recentlyStuck } from './review-dashboard.js?v=course-1';
+import { REVIEW_SCENES, focusTopicForCard, lastFocusTopic, nextScheduledReview, recentlyStuck } from './review-dashboard.js?v=course-2';
 import { GRAMMAR_BRANCHES, TENSE_TIMELINES, renderGrammarMap } from './grammar-map.js?v=study-audio-v2';
 import { GUIDE_VIEWS, PEOPLE, guideAudio, guideExampleAudio, googlePronunciationButton, phonemeAudioUrl, renderPhoneticGuide } from './grammar-reference.js?v=local-audio-v5';
 import { CLAUSE_GROUPS } from './grammar-clauses.js?v=study-audio-v2';
@@ -13,12 +13,12 @@ import { guidanceForCard, grammarStructureText } from './grammar-guidance.js';
 import { GRAMMAR_BREAKDOWNS } from './grammar-breakdowns.js';
 import { BASIC_WORD_GROUPS } from './basic-words.js';
 import { STUDY_WORD_GROUPS } from './study-groups.js';
-import { partOfSpeechLabel, planWordStudyImport, studyExamples, relatedReviewIds } from './word-study.js';
-import { BrowserRepository } from './repository.js?v=course-1';
-import { createCloud } from './cloud.js?v=course-1';
+import { partOfSpeechLabel, planWordStudyImport, studyExamples, relatedWords, relatedReviewIds } from './word-study.js?v=course-2';
+import { BrowserRepository } from './repository.js?v=course-2';
+import { createCloud } from './cloud.js?v=course-2';
 import { createMobileSpeech } from './mobile-speech.js?v=local-audio-v5';
 import { naturalAudio } from './natural-audio.js?v=google-voice-v2';
-import { britishAudio } from './british-audio.js?v=course-1';
+import { britishAudio } from './british-audio.js?v=course-2';
 import { wordAudio } from './word-audio.js?v=word-audio-v6';
 
 const $ = s => document.querySelector(s);
@@ -180,7 +180,7 @@ function renderExamples(examples) {
 }
 
 function renderRelatedWords(entry, session) {
-  const links = entry.wordStudy?.related || [];
+  const links = relatedWords(entry);
   if (!links.length) return '';
   const matchCount = session ? extraReviewCards(entry,session).length : 0;
   const list = rows => `<ul>${rows.map(({ en, zh }) => `<li><div><strong lang="en">${esc(en)}</strong><p class="word-study-meaning">${esc(zh)}</p></div>${relatedAudio(en)}</li>`).join('')}</ul>`;
@@ -906,7 +906,7 @@ function revealCard() {
 }
 
 function extraReviewCards(entry,session) {
-  if(!entry?.wordStudy?.related?.length)return [];
+  if(!relatedWords(entry).length)return [];
   const candidates=makeQueue(state,{ids:session.scope,onlyNew:session.reviewMode==='new',onlyDue:['due','early'].includes(session.reviewMode),includeUpcoming:session.reviewMode==='early'});
   const visibleIds=new Set([...candidates,...session.ids]);
   const identities=new Set(session.ids.map(id=>reviewIdentity(state,id)));

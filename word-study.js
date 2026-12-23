@@ -1,3 +1,9 @@
+import { courseStudy } from './course-support.js?v=course-2';
+
+export function relatedWords(entry) {
+  return entry?.wordStudy?.related ?? courseStudy(entry)?.related ?? [];
+}
+
 const posNames = new Map([
   ['名词', 'n.'], ['动词', 'v.'], ['形容词', 'adj.'], ['副词', 'adv.'],
   ['代词', 'pron.'], ['介词', 'prep.'], ['连词', 'conj.'], ['感叹词', 'interj.'],
@@ -63,7 +69,7 @@ export function planWordStudyImport(entries, text, scene) {
 
 export function studyExamples(entry) {
   const examples = entry.example || entry.exampleZh ? [{ en: entry.example, zh: entry.exampleZh }] : [];
-  for (const pair of entry.wordStudy?.examples || []) {
+  for (const pair of [...(entry.wordStudy?.examples || []), ...(courseStudy(entry)?.examples || [])]) {
     const match = examples.find(existing => wordKey(existing.en) === wordKey(pair.en));
     if (!match) examples.push(pair);
     else if (!match.zh) match.zh = pair.zh;
@@ -94,7 +100,7 @@ function glossMatch(expected, actual) {
 }
 
 export function relatedReviewIds(entry, entries, queue) {
-  const links = entry.wordStudy?.related || [];
+  const links = relatedWords(entry);
   const queued = new Set(queue);
   const queuedWords = new Set(entries.filter(card => card.kind === 'word' && queued.has(card.id)).map(card => wordKey(card.en)));
   queuedWords.add(wordKey(entry.en));

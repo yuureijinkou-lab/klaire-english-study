@@ -2732,4 +2732,10 @@ export const britishAudio = new Map([
   ["Utah","82bce10b5f88da7cb5c7ae06"],
   ["Signor","f1505737c13da0a6e188b31d"],
   ["Los Angeles","8b6e04947230473368190a71"],
+  ["upside","f7994089c916d8ec3e60a6d0"],
+  ["Pilatus Porter","be8f487104676415e04831e8"],
+  ["Wayle","77c04260c3333962608a9a6a"],
+  ["Kivu","46df9bf2682461459ae6b0ab"],
+  ["Kituro","913772ad0080c42b7f13c05c"],
+  ["Escalopia","78d7c735a9589d73ac70df73"],
 ]);
