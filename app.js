@@ -1,11 +1,12 @@
+import { commonEntries, commonTopic, isSelection } from './common-phrases.js?v=common-1';
 import { cloneStudyData, studyUuid, prepareStudyDialog } from './compat.js';
 import { SEED_ENTRIES } from './data.js?v=language-1';
-import { GRAMMAR_BOOKS, SCHEMA_VERSION, STORAGE_KEY, DAY, NEW_PER_DAY_OPTIONS, kindFor, createState, prepareState, validateState, exportObject, activeEntries, isDue, reviewIdentity, reviewProgress, schedule, recordReview, recordSpelling, checkSpelling, makeQueue, stats } from './core.js?v=language-1';
+import { GRAMMAR_BOOKS, SCHEMA_VERSION, STORAGE_KEY, DAY, NEW_PER_DAY_OPTIONS, kindFor, createState, prepareState, validateState, exportObject, activeEntries, isDue, reviewIdentity, reviewProgress, schedule, recordReview, recordSpelling, checkSpelling, makeQueue, stats } from './core.js?v=common-1';
 import { BOOKS, LESSON_MODULES, lessonKey, lessonFields, parseEntryLines, parseLessonText, planLessonImport, planWordImport } from './curriculum.js?v=course-3';
 import { COURSE_PAGES, courseSourcePage, courseHeading, courseLessonText, courseReadingLink, suggestedGrammarId } from './curriculum-ui.js?v=language-1';
 import { isRevisionLesson } from './course-words.js?v=course-3';
 import { KLAIRE_REVIEW_TOPICS } from './klaire-review.js';
-import { REVIEW_SCENES, focusTopicForCard, lastFocusTopic, nextScheduledReview, recentlyStuck } from './review-dashboard.js?v=language-1';
+import { REVIEW_SCENES, focusTopicForCard, lastFocusTopic, nextScheduledReview, recentlyStuck } from './review-dashboard.js?v=common-1';
 import { GRAMMAR_BRANCHES, TENSE_TIMELINES, renderGrammarMap } from './grammar-map.js?v=language-1';
 import { GUIDE_VIEWS, PEOPLE, guideAudio, guideExampleAudio, googlePronunciationButton, phonemeAudioUrl, renderPhoneticGuide } from './grammar-reference.js?v=local-audio-v5';
 import { CLAUSE_GROUPS } from './grammar-clauses.js?v=study-audio-v2';
@@ -14,8 +15,8 @@ import { GRAMMAR_BREAKDOWNS } from './grammar-breakdowns.js?v=language-1';
 import { BASIC_WORD_GROUPS } from './basic-words.js';
 import { STUDY_WORD_GROUPS } from './study-groups.js';
 import { partOfSpeechLabel, planWordStudyImport, studyExamples, relatedWords, relatedReviewIds } from './word-study.js?v=course-3';
-import { BrowserRepository } from './repository.js?v=language-1';
-import { createCloud } from './cloud.js?v=language-1';
+import { BrowserRepository } from './repository.js?v=common-1';
+import { createCloud } from './cloud.js?v=common-1';
 import { createMobileSpeech } from './mobile-speech.js?v=local-audio-v5';
 import { naturalAudio } from './natural-audio.js?v=google-voice-v2';
 import { britishAudio } from './british-audio.js?v=language-1';
@@ -63,12 +64,14 @@ const modules = {
   travel:{title:'旅游短语', subtitle:'按旅行场景整理的常用表达。', eyebrow:'旅行表达', icon:'plane', short:'旅游', description:'机场、交通、酒店与餐厅'},
   nce1:{title:'新概念一册常用短语',subtitle:'按一册学习水平整理的常用搭配和句型。',eyebrow:'常用精选',icon:'chat',short:'一册常用',description:'固定搭配与常用句型'},
   nce2:{title:'新概念二册常用短语',subtitle:'按二册学习水平整理的常用搭配和句型。',eyebrow:'常用精选',icon:'chat',short:'二册常用',description:'动词搭配、叙事和常用句型'},
+  nce3:{title:'新概念三册常用短语',subtitle:'从三册逐课短语中精选，学习记录与逐课卡片同步。',eyebrow:'常用精选',icon:'chat',short:'三册常用',description:'生活场景、动词搭配与叙事表达'},
+  nce4:{title:'新概念四册常用短语',subtitle:'从四册逐课短语中精选，学习记录与逐课卡片同步。',eyebrow:'常用精选',icon:'chat',short:'四册常用',description:'观点表达、因果关系与比较'},
   grammar:{title:'时态与语法',subtitle:'一至四册重点知识。先看讲解，再翻卡复习。',eyebrow:'语法复习',icon:'syntax',short:'语法',description:'从基础句型到长难句拆解'},
   'course-words':{title:'新概念单词',eyebrow:'新概念逐课单词',icon:'letters',short:'单词'},
   'course-phrases':{title:'新概念逐课短语',eyebrow:'新概念逐课短语',icon:'chat',short:'短语'}
 };
 const libraryModules=Object.entries(modules).filter(([key])=>!LESSON_MODULES.includes(key));
-const commonModules=['nce1','nce2'];
+const commonModules=['nce1','nce2','nce3','nce4'];
 const phraseModules=['daily','travel',...commonModules];
 const homeReviewGroups=[
   {id:'words',label:'单词',modules:['words','course-words']},
@@ -91,7 +94,7 @@ const pageNames={
 const pageName=page=>pageNames[page]||COURSE_PAGES[page]||modules[page]?.title;
 const subpageParents={
   focus:'home', stuck:'home', situations:'phrases', 'grammar-map':'grammar', pronunciation:'words',
-  daily:'phrases', travel:'phrases', nce1:'phrases', nce2:'phrases',
+  daily:'phrases', travel:'phrases', nce1:'phrases', nce2:'phrases', nce3:'phrases', nce4:'phrases',
   'course-text':'course', 'course-words':'course','course-phrases-1':'course','course-phrases-2':'course','course-phrases-3':'course','course-phrases-4':'course',sources:'course'
 };
 let storageOK = true;
@@ -241,7 +244,10 @@ function statusOf(e) {
   if (isDue(state,e)) return '<span class="tag due">待复习</span>';
   return `<span class="tag learned">${dateText(progress.dueAt)}复习</span>`;
 }
-const entryCategory=entry=>entry.category||entry.scene||'';
+function libraryEntries(page) {
+  return isSelection(page) ? commonEntries(activeEntries(state),page) : activeEntries(state,page);
+}
+const entryCategory=entry=>commonTopic(ui.page,entry)||entry.category||entry.scene||'';
 const handwrittenCategories = ['新概念一册 · 我的生词', '新概念二册 · 手写单词'];
 const wordCategoryRank = category => {
   const index = handwrittenCategories.indexOf(category);
@@ -255,7 +261,7 @@ const wordCategoryLabels = new Map([
 const wordCategoryKeys = new Map([...wordCategoryLabels].map(([key,label])=>[label,key]));
 const categoryLabel = (module,category) => (module==='words' ? wordCategoryLabels.get(category) : '') || category || '未分类';
 function scopeControls(module) {
-  const categories=[...new Set(activeEntries(state,module).map(entryCategory))].filter(c=>c||module==='words').sort();
+  const categories=[...new Set(libraryEntries(module).map(entryCategory))].filter(c=>c||module==='words').sort();
   if(module==='words')categories.sort(compareWordCategories);
   return `<div class="scope-controls">${module==='grammar'?`<label for="scope-book">册别<select id="scope-book" data-scope="book">${['all',...GRAMMAR_BOOKS].map(b=>`<option value="${b}" ${ui.book===b?'selected':''}>${b==='all'?'全部册别':b==='两册共有'?'一、二册共有':b}</option>`).join('')}</select></label>`:''}<label for="scope-category">分类<select id="scope-category" data-scope="category"><option value="all">全部分类</option>${categories.map(c=>`<option value="${esc(c)}" ${ui.category===c?'selected':''}>${esc(categoryLabel(module,c))}</option>`).join('')}</select></label></div>`;
 }
@@ -296,7 +302,7 @@ function linkSection(title, links, description='') {
   return `<section class="catalog-section"><h2>${title}</h2>${description?`<p>${description}</p>`:''}${moduleLinks(links)}</section>`;
 }
 function renderPhraseHub() {
-  const links=phraseModules.map(key=>[key,modules[key].title,`${activeEntries(state,key).length} 条 · ${modules[key].description}`,modules[key].icon]);
+  const links=phraseModules.map(key=>[key,modules[key].title,`${libraryEntries(key).length} 条 · ${modules[key].description}`,modules[key].icon]);
   return `<section class="page-heading phrase-hub-heading"><h1>短语</h1><div class="review-entry-actions">${renderReviewButtons('phrases')}</div></section><div class="catalog">
     ${linkSection('日常与旅行',[...links.slice(0,2),['situations','场景复习','出行、预约、酒店等常用对话','chat']])}
     ${linkSection('新概念常用短语',links.slice(2),'适合集中复习的常用搭配和句型。')}
@@ -641,7 +647,7 @@ function renderHome(s) {
     <div class="home-content">
       <section class="home-modules" aria-labelledby="home-modules-title"><div class="section-title"><h2 id="home-modules-title">学习模块</h2></div><div class="collection-grid">
         ${librarySections.map(([key,title,description,unit,group])=>{
-          const entries=group.flatMap(module=>activeEntries(state,module));
+          const entries=group.flatMap(libraryEntries);
           const learned=new Set(entries.filter(entry=>reviewProgress(state,entry)).map(entry=>reviewIdentity(state,entry))).size;
           const due=new Set(entries.filter(entry=>isDue(state,entry,now)).map(entry=>reviewIdentity(state,entry))).size;
           const reviewCount=new Set(entries.map(entry=>reviewIdentity(state,entry))).size;
@@ -660,7 +666,7 @@ function renderHome(s) {
 
 function filteredEntries() {
   const query = ui.search.trim().toLocaleLowerCase();
-  return activeEntries(state,ui.page).filter(e=>{
+  return libraryEntries(ui.page).filter(e=>{
     const p=reviewProgress(state,e);
     const status=ui.filter==='all'||(ui.filter==='new'&&!p&&!e.needsCheck)||(ui.filter==='due'&&isDue(state,e))||(ui.filter==='learned'&&p)||(ui.filter==='favorite'&&e.favorite)||(ui.filter==='pending'&&e.needsCheck);
     const scope=(ui.book==='all'||e.book===ui.book)&&(ui.category==='all'||entryCategory(e)===ui.category);
@@ -701,10 +707,10 @@ function renderLibraryIndexControls(module,pending) {
   </section>`;
 }
 function renderLibrary(module) {
-  const m=modules[module], entries=activeEntries(state,module), pending=entries.filter(e=>e.needsCheck).length;
+  const m=modules[module], entries=libraryEntries(module), pending=entries.filter(e=>e.needsCheck).length;
   const isGrammar=module==='grammar', isWords=module==='words';
   return `<section class="page-heading library-heading"><div><h1>${m.title}<span class="count-badge">${entries.length}</span></h1>${isGrammar?'':`<p>${m.subtitle}</p>`}</div>
-    ${commonModules.includes(module)?`<button type="button" class="text-button" data-nav="course-phrases-${module==='nce1'?1:2}">查看本册逐课短语 ${icon('chevron')}</button>`:''}</section>
+    ${commonModules.includes(module)?`<button type="button" class="text-button" data-nav="course-phrases-${module.slice(-1)}">查看本册逐课短语 ${icon('chevron')}</button>`:''}</section>
     ${isGrammar?`<section class="reference-block" aria-label="语法查阅">
       <button type="button" class="reference-feature" data-action="open-grammar-view" data-view="overview">${referenceFeatureContent('syntax','语法导图','按主题查看语法知识点')}</button>
       <div class="grammar-shortcuts" role="group" aria-label="语法查阅入口">${GUIDE_VIEWS.filter(([id])=>id!=='overview').map(([id,label])=>`<button type="button" class="btn" data-action="open-grammar-view" data-view="${id}">${label}</button>`).join('')}</div>
@@ -763,7 +769,7 @@ function beginnerPriority(entry) {
     if(entry.scene===handwrittenCategories[0]||BASIC_WORD_GROUPS.some(group=>group.name===entry.scene))return 0;
     return entry.bookNumber || (entry.scene===handwrittenCategories[1]?2:1);
   }
-  return entry.module==='daily'||entry.module==='nce1'?0:entry.bookNumber || (entry.module==='nce2'?2:1);
+  return entry.module==='daily'||entry.module==='nce1'?0:entry.bookNumber || (commonModules.includes(entry.module)?Number(entry.module.slice(-1)):1);
 }
 
 function reviewPlan(module, scopedIds, mode='due') {
@@ -771,7 +777,7 @@ function reviewPlan(module, scopedIds, mode='due') {
   const inLibrary=ui.page===module&&Object.prototype.hasOwnProperty.call(modules,module);
   const scope=group?activeEntries(state).filter(entry=>group.modules.includes(entry.module)).map(entry=>entry.id)
     : scopedIds??(inLibrary?filteredEntries().map(entry=>entry.id):undefined);
-  const queueModule=group?undefined:module;
+  const queueModule=group||isSelection(module)?undefined:module;
   const ids=makeQueue(state,{module:queueModule,ids:scope,onlyNew:mode==='new',onlyDue:mode==='due'||mode==='early',includeUpcoming:mode==='early',
     newPriority:ui.page==='home'&&mode==='new'?beginnerPriority:undefined});
   let newReason='';

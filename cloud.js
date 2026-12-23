@@ -1,6 +1,6 @@
-import { JournalRepository, SnapshotSync } from './cloud-core.js?v=language-1';
-import { createStudyRecords } from './cloud-records.js?v=language-1';
-import { createState, prepareState, exportObject } from './core.js?v=language-1';
+import { JournalRepository, SnapshotSync } from './cloud-core.js?v=common-1';
+import { createStudyRecords } from './cloud-records.js?v=common-1';
+import { createState, prepareState, exportObject } from './core.js?v=common-1';
 import { SEED_ENTRIES } from './data.js?v=language-1';
 export const CLOUD_URL='https://xuzekwjaymklaeftcwnj.supabase.co';
 export const CLOUD_KEY='sb_publishable_b1Dl8JMQNDBhP5rgR5RhPg_5PakLs1Y';
