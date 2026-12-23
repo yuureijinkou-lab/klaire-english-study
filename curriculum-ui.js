@@ -22,21 +22,23 @@ const readingGrammar = {
     10, 38, 3, 1, 30, 6, 41, 30, 24, 30, 35, 5,
     13, 4, 41, 35, 28, 33, 27, 32, 30, 24, 9, 1
   ],
+  // Companion grammar practice by reading theme, not an official syllabus.
   3: [
-    30,10,9,34,41,4,30,39,38,9, 41,36,29,42,3,37,39,6,33,25,
-    9,31,40,41,30,39,37,38,25,30, 34,30,9,39,38,25,36,37,4,33,
-    25,39,38,30,35,33,6,29,30,38, 37,39,30,36,38,40,39,9,33,35
+    1,9,3,4,5,2,10,4,11,8, 7,12,6,1,10,7,3,2,10,8,
+    4,9,11,7,8,5,11,6,2,1, 4,3,6,8,5,12,9,3,7,5,
+    12,2,10,11,1,10,11,2,4,12, 7,5,1,8,3,6,9,6,2,9
   ],
   4: [
-    30,21,38,39,33,40,25,30,38,9,39,35,
-    6,25,30,38,39,35,29,36,38,39,30,40,
-    33,38,9,30,25,39,40,38,30,35,39,36,
-    38,39,30,25,40,35,38,39,36,33,37,35
+    1,8,7,4,10,6,5,8,9,2,6,12,
+    5,9,3,7,2,11,1,8,10,4,13,1,
+    2,5,9,12,7,4,11,3,8,10,13,6,
+    5,8,1,7,11,13,12,10,6,11,3,12
   ]
 };
 export function suggestedGrammarId(book,lesson) {
   lessonKey(book,lesson);
   const topic=readingGrammar[book][book===1?Math.floor((lesson-1)/2):lesson-1];
+  if(book>=3)return 'grammar-nce'+book+'-'+String(topic).padStart(2,'0');
   return typeof topic==='number'?'grammar-'+String(topic).padStart(3,'0'):'grammar-extra-'+topic;
 }
 
@@ -67,7 +69,7 @@ export function courseSourcePage() {
   <p>${link(REFERENCE_URL,'在线英语听力室 · 新概念英语专题')}是你提供的第三方听读参考。该页未标明内容对应智慧版。</p></section>
   <section class="panel course-panel"><h2>Klaire 的学习资料</h2><ul>
   <li>手写生词本来自你给的两张照片。中文释义、音标和例句为整理内容。</li>
-  <li>一、二册常用短语是按学习水平挑选的表达，例句为独立编写。常用库与逐课库分别显示。</li>
+  <li>一、二册常用短语按学习水平挑选。三、四册逐课短语和语法按课文主题选编，例句独立编写，并非原书逐句摘录。常用库与逐课库分别显示。</li>
   <li>时态与语法包含独立编写的中文讲解和例句，规则参考 ${link('https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2','British Council 基础语法')}和${link('https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2','进阶语法')}。</li>
   <li>逐课词表为独立整理的复习选词，课号参考 ${link('https://www.cnblogs.com/NetPig/p/16730587.html','一册索引')}、${link('https://www.ncego.com/books/words/nce2','二册索引')}、${link('https://www.ncego.com/books/words/nce3','三册索引')}、${link('https://www.ncego.com/books/words/nce4','四册索引')}。配套复习会重用学过的词。词义和语法推荐请结合手中的版本核对。</li>
   <li>在线课文和点读由山海作品推荐平台提供，${link('https://welearn.shanyaohaicuo.com/nce/book-1','第一册')}、${link('https://welearn.shanyaohaicuo.com/nce/book-2','第二册')}、${link('https://welearn.shanyaohaicuo.com/nce/book-3','第三册')}和${link('https://welearn.shanyaohaicuo.com/nce/book-4','第四册')}均在新窗口打开。个人导入的课文只保存在本机，请下载完整备份。</li></ul></section>`;
@@ -97,7 +99,7 @@ export function courseHeading(page, entries, lessons, book, selected, esc) {
   <div class="course-controls panel">
     ${showBook?`<label>册别<select id="course-book">${Object.entries(BOOKS).map(([key,info])=>`<option value="${key}"${book===Number(key)?' selected':''}>${info.name}</option>`).join('')}</select></label>`:''}
     <label>课号<select id="course-lesson">${isText?'':`<option value="0"${selected===0?' selected':''}>本册全部</option>`}${options}</select></label>
-    ${isText||(page==='course-words'&&selected)?`<div class="button-row course-step"><button class="btn" data-action="course-step" data-step="-1"${selected===1?' disabled':''}>上一课</button><button class="btn" data-action="course-step" data-step="1"${selected===info.count?' disabled':''}>下一课</button></div>`:''}
+    ${isText||selected?`<div class="button-row course-step"><button class="btn" data-action="course-step" data-step="-1"${selected===1?' disabled':''}>上一课</button><button class="btn" data-action="course-step" data-step="1"${selected===info.count?' disabled':''}>下一课</button></div>`:''}
   </div>`;
 }
 

@@ -1,3 +1,4 @@
+import {COURSE_PHRASES, COURSE_GRAMMAR} from './course-language.js?v=language-1';
 // Independently prepared study notes, not an official New Concept English word list.
 // Keep these IDs stable. User edits and progress are linked to IDs, not English text.
 const photoOne = `
@@ -227,4 +228,4 @@ import { EXPANDED_GRAMMAR } from './grammar-expansion.js';
 import { STUDY_WORDS } from './study-groups.js';
 import { BOOK_TWO_HANDWRITTEN } from './book2-handwritten.js';
 import { COURSE_WORDS } from './course-words.js?v=course-3';
-export const SEED_ENTRIES = [...words(photoOne,'a'), ...words(photoTwo,'b'), ...phrases(daily,'daily'), ...phrases(travel,'travel'), ...NCE1_PHRASES, ...GRAMMAR_ENTRIES, ...NCE2_COMMON, ...KLAIRE_REVIEW_ENTRIES, ...BASIC_WORDS, ADVANCED_TIMELINE_CARD, ...EXPANDED_GRAMMAR, ...STUDY_WORDS, ...BOOK_TWO_HANDWRITTEN, ...COURSE_WORDS];
+export const SEED_ENTRIES = [...words(photoOne,'a'), ...words(photoTwo,'b'), ...phrases(daily,'daily'), ...phrases(travel,'travel'), ...NCE1_PHRASES, ...GRAMMAR_ENTRIES, ...NCE2_COMMON, ...KLAIRE_REVIEW_ENTRIES, ...BASIC_WORDS, ADVANCED_TIMELINE_CARD, ...EXPANDED_GRAMMAR, ...STUDY_WORDS, ...BOOK_TWO_HANDWRITTEN, ...COURSE_WORDS, ...COURSE_PHRASES, ...COURSE_GRAMMAR];

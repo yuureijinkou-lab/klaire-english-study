@@ -1,12 +1,13 @@
+import {COURSE_PHRASES} from './course-language.js?v=language-1';
 import { cloneStudyData, studyUuid } from './compat.js';
 import { COURSE_WORDS } from './course-words.js?v=course-3';
-import { validateState } from './core.js?v=course-3';
+import { validateState } from './core.js?v=language-1';
 
 const copy = value => cloneStudyData(value);
 const same = (a,b) => JSON.stringify(a) === JSON.stringify(b);
 // Several account snapshots may coexist on a phone. Only replace untouched
 // course rows in the local journal. Keep edits, backups and sync payloads intact.
-const courseById=new Map(COURSE_WORDS.map(card=>[card.id,card]));
+const courseById=new Map([...COURSE_WORDS,...COURSE_PHRASES].map(card=>[card.id,card]));
 function journalState(state){
   return {...state,entries:state.entries.map(card=>{
     const source=courseById.get(card.id);

@@ -1,3 +1,4 @@
+import {COURSE_BREAKDOWNS} from './course-language.js?v=language-1';
 // Each example is independent of the editable examples and notes in saved cards.
 const core = [
   ['她通常工作日坐公交上班。','usually 和 on weekdays 都在讲平时。换成 We 作主语，takes 变成 take。',[
@@ -179,6 +180,7 @@ function example([zh,reason,parts]) {
 }
 
 export const GRAMMAR_BREAKDOWNS = Object.fromEntries([
+  ...Object.entries(COURSE_BREAKDOWNS),
   ...core.map((row,index)=>[`grammar-${String(index+1).padStart(3,'0')}`,example(row)]),
   ...Object.entries(personal).map(([id,row])=>[`grammar-klaire-${id}`,example(row)]),
   ...Object.entries(supplemental).map(([id,row])=>[`grammar-extra-${id}`,example(row)])

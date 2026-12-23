@@ -1,12 +1,13 @@
 import { cloneStudyData } from './compat.js';
 import {LESSON_MODULES, lessonKey, validateLessons} from './curriculum.js?v=course-3';
-import { SEED_ENTRIES } from './data.js?v=course-3';
+import { SEED_ENTRIES } from './data.js?v=language-1';
 import { validateWordStudy } from './word-study.js?v=course-3';
 
 export const SCHEMA_VERSION = 3;
 export const STORAGE_KEY = 'english-garden.v1';
 export const PREVIOUS_KEY = 'english-garden.before-restore.v1';
 export const UPGRADE_KEY = 'english-garden.before-upgrade.v1';
+export const GRAMMAR_BOOKS = ['一册基础','二册进阶','三册提升','四册拓展','两册共有'];
 export const MODULES = ['words', 'daily', 'travel', 'nce1', 'grammar', 'nce2', ...LESSON_MODULES];
 export const kindFor = module => module==='grammar'?'grammar':['words','course-words'].includes(module)?'word':'phrase';
 export const DAY = 86400000;
@@ -305,7 +306,7 @@ export function validateState(input) {
     }
     if (typeof e.favorite !== 'boolean' || typeof e.needsCheck !== 'boolean' || !time(e.deletedAt)) fail('词条内容不完整。');
     if(grammar){
-      if(!e.title.trim()||!e.prompt.trim()||!e.explanation.trim()||!['一册基础','二册进阶','两册共有'].includes(e.book)||!e.category.trim()||!Array.isArray(e.examples)||e.examples.length<1||e.examples.length>12)fail('语法卡内容不完整。');
+      if(!e.title.trim()||!e.prompt.trim()||!e.explanation.trim()||!GRAMMAR_BOOKS.includes(e.book)||!e.category.trim()||!Array.isArray(e.examples)||e.examples.length<1||e.examples.length>12)fail('语法卡内容不完整。');
       for(const x of e.examples)if(!plain(x)||!str(x.en,2000)||!str(x.zh,2000)||!x.en.trim()||!x.zh.trim())fail('语法例句格式不正确。');
     }else if(!e.en.trim()||!e.zh.trim())fail('英文和中文不能为空。');
     ids.add(e.id);

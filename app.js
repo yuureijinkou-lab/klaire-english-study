@@ -1,24 +1,24 @@
 import { cloneStudyData, studyUuid, prepareStudyDialog } from './compat.js';
-import { SEED_ENTRIES } from './data.js?v=course-3';
-import { SCHEMA_VERSION, STORAGE_KEY, DAY, NEW_PER_DAY_OPTIONS, kindFor, createState, prepareState, validateState, exportObject, activeEntries, isDue, reviewIdentity, reviewProgress, schedule, recordReview, recordSpelling, checkSpelling, makeQueue, stats } from './core.js?v=course-3';
+import { SEED_ENTRIES } from './data.js?v=language-1';
+import { GRAMMAR_BOOKS, SCHEMA_VERSION, STORAGE_KEY, DAY, NEW_PER_DAY_OPTIONS, kindFor, createState, prepareState, validateState, exportObject, activeEntries, isDue, reviewIdentity, reviewProgress, schedule, recordReview, recordSpelling, checkSpelling, makeQueue, stats } from './core.js?v=language-1';
 import { BOOKS, LESSON_MODULES, lessonKey, lessonFields, parseEntryLines, parseLessonText, planLessonImport, planWordImport } from './curriculum.js?v=course-3';
-import { COURSE_PAGES, courseSourcePage, courseHeading, courseLessonText, courseReadingLink, suggestedGrammarId } from './curriculum-ui.js?v=course-3';
+import { COURSE_PAGES, courseSourcePage, courseHeading, courseLessonText, courseReadingLink, suggestedGrammarId } from './curriculum-ui.js?v=language-1';
 import { isRevisionLesson } from './course-words.js?v=course-3';
 import { KLAIRE_REVIEW_TOPICS } from './klaire-review.js';
-import { REVIEW_SCENES, focusTopicForCard, lastFocusTopic, nextScheduledReview, recentlyStuck } from './review-dashboard.js?v=course-3';
-import { GRAMMAR_BRANCHES, TENSE_TIMELINES, renderGrammarMap } from './grammar-map.js?v=study-audio-v2';
+import { REVIEW_SCENES, focusTopicForCard, lastFocusTopic, nextScheduledReview, recentlyStuck } from './review-dashboard.js?v=language-1';
+import { GRAMMAR_BRANCHES, TENSE_TIMELINES, renderGrammarMap } from './grammar-map.js?v=language-1';
 import { GUIDE_VIEWS, PEOPLE, guideAudio, guideExampleAudio, googlePronunciationButton, phonemeAudioUrl, renderPhoneticGuide } from './grammar-reference.js?v=local-audio-v5';
 import { CLAUSE_GROUPS } from './grammar-clauses.js?v=study-audio-v2';
 import { guidanceForCard, grammarStructureText } from './grammar-guidance.js';
-import { GRAMMAR_BREAKDOWNS } from './grammar-breakdowns.js';
+import { GRAMMAR_BREAKDOWNS } from './grammar-breakdowns.js?v=language-1';
 import { BASIC_WORD_GROUPS } from './basic-words.js';
 import { STUDY_WORD_GROUPS } from './study-groups.js';
 import { partOfSpeechLabel, planWordStudyImport, studyExamples, relatedWords, relatedReviewIds } from './word-study.js?v=course-3';
-import { BrowserRepository } from './repository.js?v=course-3';
-import { createCloud } from './cloud.js?v=course-3';
+import { BrowserRepository } from './repository.js?v=language-1';
+import { createCloud } from './cloud.js?v=language-1';
 import { createMobileSpeech } from './mobile-speech.js?v=local-audio-v5';
 import { naturalAudio } from './natural-audio.js?v=google-voice-v2';
-import { britishAudio } from './british-audio.js?v=course-3';
+import { britishAudio } from './british-audio.js?v=language-1';
 import { wordAudio } from './word-audio.js?v=word-audio-v6';
 
 const $ = s => document.querySelector(s);
@@ -63,7 +63,7 @@ const modules = {
   travel:{title:'旅游短语', subtitle:'按旅行场景整理的常用表达。', eyebrow:'旅行表达', icon:'plane', short:'旅游', description:'机场、交通、酒店与餐厅'},
   nce1:{title:'新概念一册常用短语',subtitle:'按一册学习水平整理的常用搭配和句型。',eyebrow:'常用精选',icon:'chat',short:'一册常用',description:'固定搭配与常用句型'},
   nce2:{title:'新概念二册常用短语',subtitle:'按二册学习水平整理的常用搭配和句型。',eyebrow:'常用精选',icon:'chat',short:'二册常用',description:'动词搭配、叙事和常用句型'},
-  grammar:{title:'时态与语法',subtitle:'一、二册重点知识。先看讲解，再翻卡复习。',eyebrow:'语法复习',icon:'syntax',short:'语法',description:'一册基础、二册进阶与两册共有知识'},
+  grammar:{title:'时态与语法',subtitle:'一至四册重点知识。先看讲解，再翻卡复习。',eyebrow:'语法复习',icon:'syntax',short:'语法',description:'从基础句型到长难句拆解'},
   'course-words':{title:'新概念单词',eyebrow:'新概念逐课单词',icon:'letters',short:'单词'},
   'course-phrases':{title:'新概念逐课短语',eyebrow:'新概念逐课短语',icon:'chat',short:'短语'}
 };
@@ -257,7 +257,7 @@ const categoryLabel = (module,category) => (module==='words' ? wordCategoryLabel
 function scopeControls(module) {
   const categories=[...new Set(activeEntries(state,module).map(entryCategory))].filter(c=>c||module==='words').sort();
   if(module==='words')categories.sort(compareWordCategories);
-  return `<div class="scope-controls">${module==='grammar'?`<label for="scope-book">册别<select id="scope-book" data-scope="book">${['all','一册基础','二册进阶','两册共有'].map(b=>`<option value="${b}" ${ui.book===b?'selected':''}>${b==='all'?'全部册别':b}</option>`).join('')}</select></label>`:''}<label for="scope-category">分类<select id="scope-category" data-scope="category"><option value="all">全部分类</option>${categories.map(c=>`<option value="${esc(c)}" ${ui.category===c?'selected':''}>${esc(categoryLabel(module,c))}</option>`).join('')}</select></label></div>`;
+  return `<div class="scope-controls">${module==='grammar'?`<label for="scope-book">册别<select id="scope-book" data-scope="book">${['all',...GRAMMAR_BOOKS].map(b=>`<option value="${b}" ${ui.book===b?'selected':''}>${b==='all'?'全部册别':b==='两册共有'?'一、二册共有':b}</option>`).join('')}</select></label>`:''}<label for="scope-category">分类<select id="scope-category" data-scope="category"><option value="all">全部分类</option>${categories.map(c=>`<option value="${esc(c)}" ${ui.category===c?'selected':''}>${esc(categoryLabel(module,c))}</option>`).join('')}</select></label></div>`;
 }
 function libraryStatusFilters(module,pending) {
   const options=[['all','全部状态'],['new','未学'],['due','待复习'],['learned','已学习'],['favorite','收藏']];
@@ -368,7 +368,7 @@ function renderCourseEntries(scope) {
       <button class="text-button" data-action="course-add" data-module="${module}">${icon('plus')}${lesson?'添加'+label:'按课添加'}</button>
     </div>
     ${visible.length?`<div class="button-row course-practice">${renderReviewButtons(module,{scopedIds:visible.map(entry=>entry.id),action:'course-review',groupLabel:label})}</div>`:''}
-    ${lesson&&page==='course-words'?`<div class="button-row">${courseReadingLink(book,lesson)}${courseGrammar(book,lesson)}</div>`:''}
+    ${lesson&&page!=='course-text'?`<div class="button-row">${courseReadingLink(book,lesson)}${courseGrammar(book,lesson)}</div>`:''}
     ${!selected.length?`<p>此范围尚未收录${label}。可以按课粘贴，或使用「批量导入」。</p>`:''}
     ${searchable&&selected.length?`<form id="course-search-form" class="course-search"><label><span class="sr-only">搜索${label}</span><input name="query" type="search" value="${esc(ui.search)}" placeholder="搜索${lesson?'本课':'本册'}英文或中文"></label><button class="btn" type="submit">搜索</button></form>`:''}
     ${selected.length&&!visible.length?'<p>没有找到匹配词条。</p>':''}
@@ -426,7 +426,7 @@ function renderGrammarBreakdown(example) {
     <h3>逐句拆解</h3>
     <div class="breakdown-example"><div><p lang="en">${esc(example.en)}</p><p>${esc(example.zh)}</p></div>${audio}</div>
     <dl>${example.parts.map(([part,role])=>`<div><dt lang="en">${esc(part)}</dt><dd>${esc(role)}</dd></div>`).join('')}</dl>
-    <p class="breakdown-reason"><strong>为什么这样说</strong> ${esc(example.reason)}</p>
+    ${example.reason?`<p class="breakdown-reason"><strong>为什么这样说</strong> ${esc(example.reason)}</p>`:''}
   </section>`;
 }
 function renderGrammarExample(e, i) {
@@ -437,7 +437,7 @@ function grammarExplanation(e, summary='') {
   const guide=guidanceForCard(e.id);
   const example=Object.prototype.hasOwnProperty.call(GRAMMAR_BREAKDOWNS,e.id)?GRAMMAR_BREAKDOWNS[e.id]:null;
   const explanation = summary && e.explanation.startsWith(summary) ? e.explanation.slice(summary.length).trim() : e.explanation;
-  const offset=summary?1:0;
+  const offset=summary || (example && example.en===e.examples[0]?.en && example.zh===e.examples[0]?.zh) ? 1 : 0;
   const otherExamples=e.examples.slice(offset);
   return `<div class="grammar-explanation">
     ${guide?`<section class="grammar-start"><h3>先怎么看</h3><p>${esc(guide)}</p></section>`:''}
@@ -758,12 +758,12 @@ function entryCard(e) {
 
 const firstGrammarCards=new Set(['grammar-001','grammar-002','grammar-003','grammar-014','grammar-015','grammar-016','grammar-024']);
 function beginnerPriority(entry) {
-  if(entry.kind==='grammar')return firstGrammarCards.has(entry.id)?0:entry.book==='二册进阶'?2:1;
+  if(entry.kind==='grammar')return firstGrammarCards.has(entry.id)?0:({'二册进阶':2,'三册提升':3,'四册拓展':4}[entry.book]||1);
   if(entry.kind==='word'){
     if(entry.scene===handwrittenCategories[0]||BASIC_WORD_GROUPS.some(group=>group.name===entry.scene))return 0;
     return entry.bookNumber || (entry.scene===handwrittenCategories[1]?2:1);
   }
-  return entry.module==='daily'||entry.module==='nce1'?0:entry.module==='nce2'||entry.bookNumber===2?2:1;
+  return entry.module==='daily'||entry.module==='nce1'?0:entry.bookNumber || (entry.module==='nce2'?2:1);
 }
 
 function reviewPlan(module, scopedIds, mode='due') {
@@ -1134,7 +1134,7 @@ function saveEntry(form) {
 function editGrammar(existing) {
   const e=existing||{title:'',category:'句型',book:'一册基础',prompt:'',explanation:'',structures:'',examples:[{en:'',zh:''}],mistakes:'',comparison:'',notes:''};
   const field=(key,label,required=false)=>`<label>${label}<textarea name="${key}" rows="${['explanation','structures'].includes(key)?3:2}" maxlength="${key==='notes'?8000:4000}" ${required?'required':''}>${esc(e[key])}</textarea></label>`;
-  openModal(`<span class="eyebrow">语法卡编辑</span><h2 id="dialog-title">${existing?'编辑语法卡':'新增语法卡'}</h2><form id="grammar-form" data-id="${existing?.id||''}"><div class="form-grid"><label>知识点名称（必填）<input name="title" value="${esc(e.title)}" maxlength="300" required></label><label>分类（必填）<input name="category" value="${esc(e.category)}" maxlength="100" required></label><label>册别<select name="book">${['一册基础','二册进阶','两册共有'].map(b=>`<option ${e.book===b?'selected':''}>${b}</option>`).join('')}</select></label></div>${field('prompt','翻卡正面的回忆问题（必填）',true)}${field('explanation','中文用法讲解（必填）',true)}${field('structures','句型结构（可分行）')}<fieldset class="examples-editor"><legend>双语例句（至少一组，两行一组）</legend><p class="fine-print">一行英文，下一行中文。多组之间空一行，最多12组。每组英文可单独朗读。</p><textarea name="examples" aria-label="双语例句" rows="8" maxlength="48000" required>${esc(e.examples.map(x=>`${x.en}\n${x.zh}`).join('\n\n'))}</textarea></fieldset>${field('mistakes','易错点')}${field('comparison','对比记忆')}${field('notes','我的备注')}<div class="dialog-actions">${existing?`<button type="button" class="text-button danger push-left" data-action="delete" data-id="${e.id}">移到回收站</button>`:''}<button type="button" class="btn" data-action="close-dialog">取消</button><button class="btn primary" type="submit">保存</button></div></form>`,true);
+  openModal(`<span class="eyebrow">语法卡编辑</span><h2 id="dialog-title">${existing?'编辑语法卡':'新增语法卡'}</h2><form id="grammar-form" data-id="${existing?.id||''}"><div class="form-grid"><label>知识点名称（必填）<input name="title" value="${esc(e.title)}" maxlength="300" required></label><label>分类（必填）<input name="category" value="${esc(e.category)}" maxlength="100" required></label><label>册别<select name="book">${GRAMMAR_BOOKS.map(b=>`<option ${e.book===b?'selected':''}>${b}</option>`).join('')}</select></label></div>${field('prompt','翻卡正面的回忆问题（必填）',true)}${field('explanation','中文用法讲解（必填）',true)}${field('structures','句型结构（可分行）')}<fieldset class="examples-editor"><legend>双语例句（至少一组，两行一组）</legend><p class="fine-print">一行英文，下一行中文。多组之间空一行，最多12组。每组英文可单独朗读。</p><textarea name="examples" aria-label="双语例句" rows="8" maxlength="48000" required>${esc(e.examples.map(x=>`${x.en}\n${x.zh}`).join('\n\n'))}</textarea></fieldset>${field('mistakes','易错点')}${field('comparison','对比记忆')}${field('notes','我的备注')}<div class="dialog-actions">${existing?`<button type="button" class="text-button danger push-left" data-action="delete" data-id="${e.id}">移到回收站</button>`:''}<button type="button" class="btn" data-action="close-dialog">取消</button><button class="btn primary" type="submit">保存</button></div></form>`,true);
   $('#dialog input[name="title"]')?.focus();
 }
 function saveGrammar(form) {

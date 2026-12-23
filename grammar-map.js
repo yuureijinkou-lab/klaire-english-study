@@ -1,3 +1,10 @@
+const advancedTopics = {
+  structure:['3-05','3-10','4-03','4-04','4-08','4-11'],
+  time:['3-06','3-09'], words:['4-06'],
+  clauses:['3-04','3-11','4-01','4-02','4-05','4-10','4-12'],
+  verbs:['3-01','3-02','3-03','3-07','3-08','4-07','4-13'],
+  conditions:['3-12','4-09']
+};
 const relatedTopics = {
   structure:['agreement','questions-negative','coordination','short-agreement'],
   time:['stative-verbs','future-arrangements'],
@@ -14,7 +21,7 @@ export const GRAMMAR_BRANCHES = [
   { id:'clauses', title:'从句与句子扩展', hint:'补充对象、修饰名词或交代背景', cards:['grammar-039','grammar-040','grammar-038','grammar-041'] },
   { id:'verbs', title:'动词的其他形式', hint:'被动、情态动词和非谓语', cards:['grammar-030','grammar-027','grammar-028','grammar-029','grammar-031','grammar-032','grammar-033','grammar-034','grammar-klaire-verb-pairs','grammar-klaire-participle-actions','grammar-klaire-participle-modifiers'] },
   { id:'conditions', title:'条件与假设', hint:'真实条件、虚拟条件、愿望和遗憾', cards:['grammar-035','grammar-036','grammar-037','grammar-klaire-mixed-conditions','grammar-klaire-wish','grammar-klaire-modal-perfect'] }
-].map(branch=>({...branch,cards:[...branch.cards,...relatedTopics[branch.id].map(id=>`grammar-extra-${id}`)]}));
+].map(branch=>({...branch,cards:[...branch.cards,...relatedTopics[branch.id].map(id=>`grammar-extra-${id}`),...advancedTopics[branch.id].map(id=>`grammar-nce${id}`)]}));
 
 // The diagrams illustrate where the action and its reference point fall. Distances are schematic.
 export const TENSE_TIMELINES = [
