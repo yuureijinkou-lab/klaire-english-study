@@ -1,7 +1,7 @@
 import { cloneStudyData } from './compat.js';
 import {LESSON_MODULES, lessonKey, validateLessons} from './curriculum.js?v=course-3';
 import { SEED_ENTRIES } from './data.js?v=language-1';
-import { validateWordStudy } from './word-study.js?v=course-3';
+import { courseGloss, validateWordStudy } from './word-study.js?v=focus-1';
 
 export const SCHEMA_VERSION = 3;
 export const STORAGE_KEY = 'english-garden.v1';
@@ -12,11 +12,12 @@ export const MODULES = ['words', 'daily', 'travel', 'nce1', 'grammar', 'nce2', '
 export const kindFor = module => module==='grammar'?'grammar':['words','course-words'].includes(module)?'word':'phrase';
 export const DAY = 86400000;
 export const INTERVALS = [1, 3, 7, 14, 30];
-export const NEW_PER_DAY_OPTIONS = [5, 10, 20, 30, 'unlimited'];
+export const NEW_PER_DAY_OPTIONS = [1, 2, 3, 5, 10, 20, 30, 'unlimited'];
 export const DEFAULT_SETTINGS = { newPerDay: 10, accent: 'en-GB', direction: 'en-zh', voiceURI: '', lastFocusTopic: '' };
 
 const fold = value => value.normalize('NFKC').trim().toLowerCase().replace(/\s+/g, ' ');
 const reviewPrompt = entry => JSON.stringify([fold(entry.en),fold(entry.zh)]);
+const matchingPrompt = entry => reviewPrompt({...entry,zh:courseGloss(entry)});
 const catalogIds = new Set(SEED_ENTRIES.map(entry=>entry.id));
 const cardsByPrompt = new Map();
 const sharedCards = new Map();
@@ -24,7 +25,7 @@ const sharedBookTwoPrompts = new Map();
 const bookTwoScene = SEED_ENTRIES.find(entry=>entry.id.startsWith('nce2-handwritten-'))?.scene;
 for (const entry of SEED_ENTRIES) {
   if (!entry.en || !entry.zh) continue;
-  const prompt = reviewPrompt(entry);
+  const prompt = matchingPrompt(entry);
   if (!cardsByPrompt.has(prompt)) cardsByPrompt.set(prompt,[]);
   cardsByPrompt.get(prompt).push(entry.id);
 }
@@ -41,9 +42,9 @@ for (const [prompt,ids] of cardsByPrompt) {
 function sharedReviewIdentity(entry) {
   if (!entry.en || !entry.zh) return;
   const shared = sharedCards.get(entry.id);
-  if (shared) return reviewPrompt(entry)===shared.prompt ? shared.identity : undefined;
+  if (shared) return matchingPrompt(entry)===shared.prompt ? shared.identity : undefined;
   if (!catalogIds.has(entry.id) && entry.module==='words' && entry.scene===bookTwoScene) {
-    return sharedBookTwoPrompts.get(reviewPrompt(entry));
+    return sharedBookTwoPrompts.get(matchingPrompt(entry));
   }
 }
 
@@ -162,7 +163,7 @@ export function schedule(previous, rating, now = Date.now(), early = false) {
   const p = previous || { stage: -1, reviewCount: 0, lapses: 0 };
   const upcoming = early && p.dueAt>now;
   const stage = rating === 'forgot' ? -1 : rating === 'remembered'&&!upcoming ? Math.min(p.stage + 1, 4) : p.stage;
-  const interval = rating === 'forgot' ? 600000 : rating === 'vague' ? DAY : INTERVALS[stage] * DAY;
+  const interval = rating === 'forgot' ? 600000 : rating === 'vague' ? DAY / 6 : INTERVALS[stage] * DAY;
   const dueAt=upcoming?(rating==='remembered'?p.dueAt:Math.min(p.dueAt,now+interval)):now+interval;
   return { stage, dueAt, lastReviewedAt: now, reviewCount: p.reviewCount + 1, lapses: p.lapses + (rating === 'forgot' ? 1 : 0) };
 }
@@ -180,7 +181,7 @@ export function recordReview(state, itemId, rating, now = Date.now(), early = fa
 }
 export function recordSpelling(state, itemId, correct, now = Date.now()) {
   const e=state.entries.find(e=>e.id===itemId);
-  if(!e||e.module!=='words'||e.deletedAt||e.needsCheck)throw new Error('只有已核对的单词可以练习拼写');
+  if(!e||e.kind!=='word'||e.deletedAt||e.needsCheck)throw new Error('只有已核对的单词可以练习拼写');
   state.activities.push({ itemId, at: now, type: 'spelling', correct: !!correct });
 }
 export function checkSpelling(input, answer) {
@@ -220,8 +221,9 @@ export function makeQueue(state, { module, ids, now = Date.now(), onlyNew = fals
     const first = firstLearned.get(identity);
     if (!first || activity.at<first.at) firstLearned.set(identity,{at:activity.at,kind});
   }
-  const limit = state.settings.newPerDay==='unlimited' ? Infinity : state.settings.newPerDay;
-  const remaining = {word:limit,phrase:limit,grammar:limit};
+  const limit = value => value==='unlimited' ? Infinity : value;
+  const {newPerDay, grammarLimit=newPerDay, phraseLimit=newPerDay}=state.settings;
+  const remaining = {word:limit(newPerDay),phrase:limit(phraseLimit),grammar:limit(grammarLimit)};
   for (const {at,kind} of firstLearned.values()) {
     if (localDay(at)===today) remaining[kind]--;
   }
@@ -338,5 +340,11 @@ export function validateState(input) {
   if (!plain(s) || !NEW_PER_DAY_OPTIONS.includes(s.newPerDay) || !['en-GB','en-US'].includes(s.accent) || !['en-zh','zh-en'].includes(s.direction) || !str(s.voiceURI, 1000)) fail('学习设置格式不正确。');
   const lessons=validateLessons(input.schemaVersion===3?input.lessons:{});
   const lastFocusTopic=str(s.lastFocusTopic,40)&&/^[a-z-]+$/.test(s.lastFocusTopic)?s.lastFocusTopic:DEFAULT_SETTINGS.lastFocusTopic;
-  return { schemaVersion: SCHEMA_VERSION, entries, lessons, progress, activities, settings: { newPerDay:s.newPerDay, accent:s.accent, direction:s.direction, voiceURI:s.voiceURI, lastFocusTopic } };
+  const limits={};
+  for(const key of ['grammarLimit','phraseLimit']){
+    if(s[key]===undefined)continue;
+    if(!NEW_PER_DAY_OPTIONS.includes(s[key]))fail('每日新卡数量不正确。');
+    limits[key]=s[key];
+  }
+  return { schemaVersion: SCHEMA_VERSION, entries, lessons, progress, activities, settings: { newPerDay:s.newPerDay,...limits, accent:s.accent, direction:s.direction, voiceURI:s.voiceURI, lastFocusTopic } };
 }

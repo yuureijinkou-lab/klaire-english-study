@@ -1,7 +1,7 @@
 import {COURSE_PHRASES} from './course-language.js?v=language-1';
 import { cloneStudyData, studyUuid } from './compat.js';
 import { COURSE_WORDS } from './course-words.js?v=course-3';
-import { validateState } from './core.js?v=common-1';
+import { validateState } from './core.js?v=focus-1';
 
 const copy = value => cloneStudyData(value);
 const same = (a,b) => JSON.stringify(a) === JSON.stringify(b);

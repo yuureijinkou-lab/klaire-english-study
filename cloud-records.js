@@ -1,4 +1,4 @@
-import { createState, prepareState, reviewIdentity, validateState } from './core.js?v=common-1';
+import { createState, prepareState, reviewIdentity, validateState } from './core.js?v=focus-1';
 
 const personalFields = ['notes', 'favorite', 'needsCheck', 'deletedAt'];
 const fold = value => value.normalize('NFKC').trim().toLowerCase().replace(/\s+/g, ' ');
@@ -158,7 +158,7 @@ export function createStudyRecords(seeds) {
       if(fields.length)result.push({label:entry.title||entry.en,fields});
     }
     const settings=Object.keys(local.settings).filter(key=>local.settings[key]!==remote.settings[key]);
-    const settingNames={newPerDay:'每日新卡数量',accent:'朗读口音',direction:'翻卡方向',voiceURI:'朗读声音',lastFocusTopic:'上次语法主题'};
+    const settingNames={newPerDay:'单词每日新卡',grammarLimit:'语法每日新卡',phraseLimit:'短语每日新卡',accent:'朗读口音',direction:'翻卡方向',voiceURI:'朗读声音',lastFocusTopic:'上次语法主题'};
     if(settings.length)result.unshift({label:'学习偏好',fields:settings.map(key=>settingNames[key]??key)});
     if(!same(remote.activities,local.activities))result.push({label:'学习历史',fields:[`云端 ${remote.activities.length} 次 ／ 本机 ${local.activities.length} 次`]});
     return result;

@@ -1,4 +1,4 @@
-import {activeEntries, makeQueue, reviewIdentity, reviewProgress} from './core.js?v=common-1';
+import {activeEntries, makeQueue, reviewIdentity, reviewProgress} from './core.js?v=focus-1';
 import {KLAIRE_REVIEW_TOPICS} from './klaire-review.js';
 
 const topicsById = new Map(KLAIRE_REVIEW_TOPICS.map(topic=>[topic.id,topic]));
@@ -65,18 +65,21 @@ export function recentlyStuck(state) {
     const identity = reviewIdentity(state,entry);
     if (!entries.has(identity)) entries.set(identity,entry);
   }
-  const latestByIdentity = new Map();
+  const latestByIdentity = new Map(), spelling = new Map();
   for (const activity of state.activities) {
-    if (activity.type!=='review') continue;
+    const history=activity.type==='spelling'?spelling:latestByIdentity;
     const card = byId.get(activity.itemId);
     if (!card) continue;
     const identity = reviewIdentity(state,card);
-    const previous = latestByIdentity.get(identity);
-    if (!previous||activity.at>=previous.at) latestByIdentity.set(identity,activity);
+    const previous = history.get(identity);
+    if (!previous||activity.at>=previous.at) history.set(identity,activity);
   }
   return [...entries].flatMap(([identity,fallback])=>{
-    const last = latestByIdentity.get(identity);
-    if (!last || !['forgot','vague'].includes(last.rating)) return [];
+    const review=latestByIdentity.get(identity), attempt=spelling.get(identity);
+    const weak=review && ['forgot','vague'].includes(review.rating);
+    const miss=attempt?.correct===false;
+    if(!weak&&!miss)return [];
+    const last=miss&&(!weak||attempt.at>=review.at)?{...attempt,rating:'spelling'}:review;
     const rated = byId.get(last.itemId);
     const entry = rated.deletedAt || rated.needsCheck ? fallback : rated;
     return [{entry,rating:last.rating,at:last.at}];

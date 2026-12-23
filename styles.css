@@ -5,14 +5,14 @@
   --ink: #253b32;
   --text: #43564b;
   --muted: #566b5d;
-  --green: #285e4c;
-  --green-dark: #1d493b;
+  --green: #32765e;
+  --green-dark: #275e4c;
   --line: #dce5d9;
   --soft: #f1f5ed;
   --review-surface: #eff2e6;
   --review-border: #e3e8d7;
   --reference-border: #d4dfcc;
-  --selected: #e3eedf;
+  --selected: #def2e9;
   --selected-border: #a2baaa;
   --amber: #9a6b32;
   --orange: #c68a52;
@@ -1192,3 +1192,21 @@ dialog[data-legacy-modal][open] {
   box-shadow: 0 0 0 200vmax #23332388;
   overscroll-behavior: contain;
 }
+
+.practice-wrap .direction-switch button { min-height: 42px; font-size: 14px; color: var(--muted); }
+.practice-wrap .direction-switch button.active { color: var(--green); font-weight: 600; }
+.practice-wrap .rating span { font-size: 12px; white-space: normal; }
+.practice-wrap .flash-term button { font: 600 16px/1.5 var(--font); }
+.practice-wrap .practice-footnote, .practice-wrap .recall-hint { font-size: 13px; color: var(--muted); }
+@media (pointer: coarse), (max-width: 700px) {
+  .practice-wrap kbd, .review-ratings kbd { display: none; }
+  .library-index-row-name small, .review-context, .review-new-reason, .settings-panel .setting-note { font-size: 13px; }
+  .settings-panel .setting-row select { font-size: 16px; }
+  .practice-wrap .direction-switch button { padding-inline: 10px; }
+  .home-review-group .btn, .home-review-group .review-early { padding-inline: 2px; font-size: clamp(12px,3.35vw,14px); }
+  .home-review-group button span { text-wrap: balance; }
+}
+
+.practice-wrap .spelling-form input::placeholder { font-size: 14px; color: var(--muted); }
+.practice-wrap .spelling-form .text-button { font-size: 14px; min-height: 42px; }
+.practice-wrap .flash-term button { color: var(--green); }
