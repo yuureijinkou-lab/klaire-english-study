@@ -1,24 +1,12 @@
-import {COURSE_PHRASES} from './course-language.js?v=language-1';
+import {compactState as journalState, expandState, readLocalCopy, localCopy} from './repository.js?v=save-1';
 import { cloneStudyData, studyUuid } from './compat.js';
-import { COURSE_WORDS } from './course-words.js?v=course-3';
 import { validateState } from './core.js?v=focus-1';
 
 const copy = value => cloneStudyData(value);
 const same = (a,b) => JSON.stringify(a) === JSON.stringify(b);
-// Several account snapshots may coexist on a phone. Only replace untouched
-// course rows in the local journal. Keep edits, backups and sync payloads intact.
-const courseById=new Map([...COURSE_WORDS,...COURSE_PHRASES].map(card=>[card.id,card]));
-function journalState(state){
-  return {...state,entries:state.entries.map(card=>{
-    const source=courseById.get(card.id);
-    if(!source||Object.keys(card).length!==Object.keys(source).length)return card;
-    return Object.keys(source).every(key=>card[key]===source[key])?card.id:card;
-  })};
-}
 function parseState(raw){
   const data=typeof raw==='string'?JSON.parse(raw):raw;
-  if(!Array.isArray(data?.entries))return validateState(data);
-  return validateState({...data,entries:data.entries.map(card=>typeof card==='string'?courseById.get(card):card)});
+  return validateState(expandState(data));
 }
 export class JournalRepository {
   constructor(storage,userId) {
@@ -33,8 +21,8 @@ export class JournalRepository {
     const keys=[];for(let i=0;i<this.storage.length;i++){const key=this.storage.key(i);if(key?.startsWith(this.prefix+part))keys.push(key);}return keys;
   }
   loadRaw(){const raw=this.storage.getItem(this.prefix+'cache');return raw?JSON.stringify(parseState(JSON.parse(raw).state)):null;}
-  previousRaw(){return this.storage.getItem(this.prefix+'previous');}
-  beforeUpgradeRaw(){return this.storage.getItem(this.prefix+'upgrade');}
+  previousRaw(){return readLocalCopy(this.storage.getItem(this.prefix+'previous'));}
+  beforeUpgradeRaw(){return readLocalCopy(this.storage.getItem(this.prefix+'upgrade'));}
   baseline(){
     const raw=this.storage.getItem(this.prefix+'baseline');
     if(!raw)return null;
@@ -61,8 +49,8 @@ export class JournalRepository {
       this.storage.removeItem(this.prefix+'draft/'+old.id);ancestor=old.parent;
     }
   }
-  upgradeWithBackup(state,raw){if(!this.beforeUpgradeRaw())this.storage.setItem(this.prefix+'upgrade',raw);this.save(state);}
-  replaceWithBackup(state,raw){this.storage.setItem(this.prefix+'previous',raw);this.save(state);}
+  upgradeWithBackup(state,raw){if(!this.beforeUpgradeRaw())this.storage.setItem(this.prefix+'upgrade',localCopy(raw));this.save(state);}
+  replaceWithBackup(state,raw){this.storage.setItem(this.prefix+'previous',localCopy(raw));this.save(state);}
   drafts(){return this.keys('draft/').map(key=>{const d=JSON.parse(this.storage.getItem(key));d.payload=parseState(d.payload);if(!d.id||!Number.isSafeInteger(d.revision))throw Error('本机草稿异常，请先导出备份。');return d;});}
   leaves(){const drafts=this.drafts(),parents=new Set();for(const d of drafts){let parent=d.parent;const seen=new Set();while(parent&&!seen.has(parent)){
     seen.add(parent);parents.add(parent);const raw=this.storage.getItem(this.prefix+'draft/'+parent)||this.storage.getItem(this.prefix+'link/'+parent);parent=raw?JSON.parse(raw).parent:null;

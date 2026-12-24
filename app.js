@@ -15,8 +15,8 @@ import { GRAMMAR_BREAKDOWNS } from './grammar-breakdowns.js?v=language-1';
 import { BASIC_WORD_GROUPS } from './basic-words.js';
 import { STUDY_WORD_GROUPS } from './study-groups.js';
 import { companion, textbookPOS, wordPatterns, partOfSpeechLabel, planWordStudyImport, studyExamples, relatedWords, relatedReviewIds } from './word-study.js?v=focus-1';
-import { BrowserRepository } from './repository.js?v=focus-1';
-import { createCloud } from './cloud.js?v=account-1';
+import { BrowserRepository, expandState } from './repository.js?v=save-1';
+import { createCloud } from './cloud.js?v=save-1';
 import { createMobileSpeech } from './mobile-speech.js?v=local-audio-v5';
 import { naturalAudio } from './natural-audio.js?v=google-voice-v2';
 import { britishAudio } from './british-audio.js?v=language-1';
@@ -98,6 +98,13 @@ const subpageParents={
   'course-text':'course', 'course-words':'course','course-phrases-1':'course','course-phrases-2':'course','course-phrases-3':'course','course-phrases-4':'course',sources:'course'
 };
 let storageOK = true;
+let storageFailure='';
+let saveBlocked=false;
+function saveFailed(error){
+  storageOK=false;
+  storageFailure=error?.name==='QuotaExceededError'?'浏览器没有足够的存储空间。'
+    :error?.name==='SecurityError'?'浏览器限制了网站存储。':'浏览器暂时无法保存记录。';
+}
 let corruptRaw = null;
 let upgradeRaw = null;
 let state;
@@ -110,11 +117,19 @@ try {
   const raw = repository.loadRaw();
   if (raw) {
     try { const prepared=prepareState(JSON.parse(raw),SEED_ENTRIES);state=prepared.state;
-      if(prepared.changed){try{repository.upgradeWithBackup(state,raw);}catch{upgradeRaw=raw;storageOK=false;}}
+      if(prepared.changed){try{repository.upgradeWithBackup(state,raw);}catch(error){upgradeRaw=raw;saveFailed(error);}}
     }
     catch { corruptRaw = raw; state = createState(SEED_ENTRIES); storageOK = false; }
-  } else { state = createState(SEED_ENTRIES); repository.save(state); }
-} catch { state = createState(SEED_ENTRIES); storageOK = false; }
+  } else {
+    state=createState(SEED_ENTRIES);
+    try{repository.save(state);}catch(error){saveFailed(error);}
+  }
+} catch(error) {
+  // A failed read is not an empty library. Never save a fresh state over it.
+  state=createState(SEED_ENTRIES);
+  saveBlocked=true;
+  saveFailed(error);
+}
 const ui = { page:'home', filter:'all', book:'all', category:'all', search:'', limit:24, session:null, courseBook:1, courseLesson:1,
   grammarView:'overview', grammarBranch:'structure', grammarTense:'habit', grammarMore:false, grammarPerson:'i', grammarClause:'noun', libraryFiltersOpen:false, ipaSlow:false };
 const sceneView = {id:REVIEW_SCENES[0].id, bilingual:true};
@@ -223,10 +238,14 @@ function commit(change) {
   const next = cloneStudyData(state);
   change(next);
   state = next;
+  persistState();
+}
+function persistState() {
+  if(saveBlocked){toast('无法安全写入，请先下载当前备份。');return;}
   if (corruptRaw !== null) { storageOK = false; toast('原来的记录格式异常。本次修改仅暂存，请先下载备份。'); return; }
   try { if(upgradeRaw!==null){repository.upgradeWithBackup(state,upgradeRaw);upgradeRaw=null;}else repository.save(state); storageOK = true; }
-  catch { storageOK = false; toast('浏览器未能保存。修改暂存在当前页面，请立即下载备份。'); }
-  if (storageOK) cloud?.changed();
+  catch (error) { saveFailed(error); toast('修改暂存在当前页面，请先下载备份。'); }
+  if (storageOK) {storageFailure='';cloud?.changed();}
 }
 function toast(message, undo) {
   clearTimeout(toastTimer); undoAction = undo || null;
@@ -631,7 +650,7 @@ function render() {
       <span class="login-status" data-login-status role="status" hidden>已登录</span>
     </header>
     <main id="main" tabindex="-1">
-      ${!storageOK ? `<div class="storage-warning" role="alert">${icon('info')}<div><strong>${corruptRaw!==null?'检测到原来的记录格式异常，已保留原文。':'当前修改尚未可靠保存。'}</strong><p>${corruptRaw!==null?'当前展示初始词表；请先下载原始记录和当前备份，再恢复有效备份。':'请不要关闭页面，先下载备份。可能是浏览器禁止保存或存储空间不足。'}</p></div><button class="btn small" data-action="export">下载当前备份</button>${corruptRaw!==null?'<button class="btn small" data-action="export-raw">下载原始记录</button>':''}</div>`:''}
+      ${!storageOK ? `<div class="storage-warning" role="alert">${icon('info')}<div><strong>${corruptRaw!==null?'检测到原来的记录格式异常，已保留原文。':storageFailure||'当前修改尚未可靠保存。'}</strong><p>${corruptRaw!==null?'当前展示初始词表；请先下载原始记录和当前备份，再恢复有效备份。':'请先下载当前备份，暂时不要刷新、关闭页面或清除网站数据。'}</p></div><button class="btn small" data-action="export">下载当前备份</button>${corruptRaw!==null?'<button class="btn small" data-action="export-raw">下载原始记录</button>':saveBlocked?'':'<button class="btn small" data-action="retry-save">重试保存</button>'}</div>`:''}
       ${parent?`<div class="page-back"><button type="button" class="text-button" data-action="back-to-parent">${icon('back')} 返回${pageName(parent)}</button></div>`:''}
       ${content}
     </main><footer class="page-footer"><span>Klaire’s English · 3.10.0</span></footer></div>
@@ -1383,7 +1402,7 @@ function performRestore() {
   try {
     if(upgradeRaw!==null){repository.upgradeWithBackup(state,upgradeRaw);upgradeRaw=null;}
     repository.replaceWithBackup(pendingRestore,old);
-    state=pendingRestore;pendingRestore=null;corruptRaw=null;storageOK=true;$('#dialog').close();navigate('home',true);toast('备份已恢复。恢复前的副本也保留在“备份与设置”中。');
+    state=pendingRestore;pendingRestore=null;corruptRaw=null;saveBlocked=false;storageFailure='';storageOK=true;$('#dialog').close();navigate('home',true);toast('备份已恢复。恢复前的副本也保留在“备份与设置”中。');
     cloud?.changed();
   }catch{pendingRestore=null;$('#dialog').close();toast('浏览器无法保存恢复数据，恢复已停止，原记录未替换。请保留下载的副本。');}
 }
@@ -1732,6 +1751,11 @@ document.addEventListener('click',event=>{
   else if(action==='next-spelling'){const s=ui.session;if(s?.answered){s.index++;s.answered=false;s.input='';s.done=s.index>=s.ids.length;showPage();$(s.done?'#completion-heading':'#spelling-input')?.focus();}}
   else if(action==='end-session')navigate(ui.session?.backPage||'home',true);
   else if(action==='leave-session')navigate(ui.session?.backPage||'home');
+  else if(action==='retry-save'&&!storageOK&&!saveBlocked&&corruptRaw===null){
+    persistState();
+    render();
+    if(storageOK)toast('已保存到本机。');
+  }
   else if(action==='export')exportBackup();
   else if(action==='export-raw'&&corruptRaw!==null)download(corruptRaw,`Klaire-原始异常记录-${stamp()}.txt`,'text/plain');
   else if(action==='export-previous'){try{const raw=repository.previousRaw();if(raw)download(raw,`Klaire-上次恢复前副本-${stamp()}.json`);}catch{toast('无法读取副本。');}}
@@ -1849,9 +1873,15 @@ document.addEventListener('keydown',event=>{
 window.addEventListener('storage',event=>{
   if (cloud?.isAccount()) return;
   if(event.key!==STORAGE_KEY)return;
-  if(!event.newValue){storageOK=false;render();toast('另一个页面清除了记录。当前内容还在，请下载备份。');return;}
-  try{const prepared=prepareState(JSON.parse(event.newValue),SEED_ENTRIES);state=prepared.state;upgradeRaw=null;storageOK=true;if(prepared.changed){try{repository.upgradeWithBackup(state,event.newValue);}catch{upgradeRaw=event.newValue;storageOK=false;}}corruptRaw=null;if($('#dialog').open)$('#dialog').close();ui.session=null;if(ui.page==='practice'){ui.page='home';returnViews.length=0;}render();toast('已同步同一浏览器内另一个标签页的修改。');}
-  catch{storageOK=false;toast('另一个标签页的记录格式异常，请先备份当前页面。');}
+  if(!event.newValue||!storageOK){
+    storageOK=false;
+    saveBlocked=true;
+    storageFailure='另一个页面改动了记录，已保留当前页面内容。';
+    render();
+    return;
+  }
+  try{const prepared=prepareState(expandState(JSON.parse(event.newValue)),SEED_ENTRIES);state=prepared.state;upgradeRaw=null;storageOK=true;if(prepared.changed){try{repository.upgradeWithBackup(state,event.newValue);}catch(error){upgradeRaw=event.newValue;saveFailed(error);}}corruptRaw=null;if($('#dialog').open)$('#dialog').close();ui.session=null;if(ui.page==='practice'){ui.page='home';returnViews.length=0;}render();toast('已同步同一浏览器内另一个标签页的修改。');}
+  catch{saveBlocked=true;storageOK=false;storageFailure='另一个页面的记录格式异常。';render();}
 });
 window.addEventListener('beforeunload',event=>{if(!storageOK){event.preventDefault();event.returnValue='';}});
 const canSwitchAccount=()=>storageOK&&corruptRaw===null&&!$('#dialog').open&&(!ui.session||ui.session.done);
