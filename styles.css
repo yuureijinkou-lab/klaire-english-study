@@ -1062,6 +1062,27 @@ h3, .guide-panel h3, .collection h3,
 .library-index-group > :is(summary,button) > strong { font-size: var(--type-card); }
 .library-index-row-name strong { font-size: var(--type-body); }
 .topbar, .mobile-nav { background: var(--bg); border-color: var(--line); }
+.topbar .login-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: 8px;
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: var(--selected);
+  color: var(--green-dark);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.login-status::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--green);
+}
 .sidebar { background: var(--soft); border-color: var(--line); }
 .nav-item { color: var(--muted); }
 .nav-item:hover, .mobile-nav .nav-item:hover { background: var(--soft); }

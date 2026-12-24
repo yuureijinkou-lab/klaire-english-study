@@ -18,6 +18,8 @@ export function createCloud(host) {
   const guest=host.guestRepository;
   const active=()=>!!account&&session?.user?.id===account.id;
   const publish=()=>{
+    const badge=document.querySelector('[data-login-status]');
+    if(badge)badge.hidden=!active() || (session.expires_at ?? Infinity)*1000<=Date.now();
     const status=document.querySelector('[data-cloud-status]');
     if(status)status.textContent=message||(!account?'当前使用本机记录，清除浏览器数据会丢失。':!active()?'正在使用账号的本机副本；请登录后继续同步。':labels[engine?.status]||'等待同步');
     const notice=document.querySelector('[data-cloud-notice]');

@@ -16,7 +16,7 @@ import { BASIC_WORD_GROUPS } from './basic-words.js';
 import { STUDY_WORD_GROUPS } from './study-groups.js';
 import { companion, textbookPOS, wordPatterns, partOfSpeechLabel, planWordStudyImport, studyExamples, relatedWords, relatedReviewIds } from './word-study.js?v=focus-1';
 import { BrowserRepository } from './repository.js?v=focus-1';
-import { createCloud } from './cloud.js?v=focus-1';
+import { createCloud } from './cloud.js?v=account-1';
 import { createMobileSpeech } from './mobile-speech.js?v=local-audio-v5';
 import { naturalAudio } from './natural-audio.js?v=google-voice-v2';
 import { britishAudio } from './british-audio.js?v=language-1';
@@ -627,7 +627,9 @@ function render() {
     <aside class="sidebar"><button class="brand" data-nav="home"><span class="brand-mark">${icon('book')}</span><span>Klaire’s English</span></button>
       <nav aria-label="主导航">${nav(false)}</nav>
     </aside>
-    <div class="workspace"><header class="topbar"><span class="mobile-brand">${icon('book')} Klaire’s English</span><span class="breadcrumb">${pageName(current)}</span></header>
+    <div class="workspace"><header class="topbar"><span class="mobile-brand">${icon('book')} Klaire’s English</span><span class="breadcrumb">${pageName(current)}</span>
+      <span class="login-status" data-login-status role="status" hidden>已登录</span>
+    </header>
     <main id="main" tabindex="-1">
       ${!storageOK ? `<div class="storage-warning" role="alert">${icon('info')}<div><strong>${corruptRaw!==null?'检测到原来的记录格式异常，已保留原文。':'当前修改尚未可靠保存。'}</strong><p>${corruptRaw!==null?'当前展示初始词表；请先下载原始记录和当前备份，再恢复有效备份。':'请不要关闭页面，先下载备份。可能是浏览器禁止保存或存储空间不足。'}</p></div><button class="btn small" data-action="export">下载当前备份</button>${corruptRaw!==null?'<button class="btn small" data-action="export-raw">下载原始记录</button>':''}</div>`:''}
       ${parent?`<div class="page-back"><button type="button" class="text-button" data-action="back-to-parent">${icon('back')} 返回${pageName(parent)}</button></div>`:''}
