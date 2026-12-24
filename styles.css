@@ -728,7 +728,6 @@ dialog{border:1px solid #e1e6d8;border-radius:18px;padding:33px;width:min(475px,
 .phrase-hub-heading { flex-wrap: wrap; }
 [data-library-review]:disabled { cursor: default; opacity: .6; }
 @media(max-width:420px) {
-  .home-review-group .btn { padding-inline: 3px; }
   .library-index-actions .btn[data-library-review] { flex-basis: 42%; }
 }
 .task-panel .next-review { color: #516957; font-size: 13px; }
@@ -1203,8 +1202,20 @@ dialog[data-legacy-modal][open] {
   .library-index-row-name small, .review-context, .review-new-reason, .settings-panel .setting-note { font-size: 13px; }
   .settings-panel .setting-row select { font-size: 16px; }
   .practice-wrap .direction-switch button { padding-inline: 10px; }
-  .home-review-group .btn, .home-review-group .review-early { padding-inline: 2px; font-size: clamp(12px,3.35vw,14px); }
-  .home-review-group button span { text-wrap: balance; }
+  .home-review-group .btn, .home-review-group .review-early {
+    min-width: 0;
+    padding-inline: clamp(6px, 2.5vw, 12px);
+    font-size: clamp(12px, 3.55vw, 14px);
+    font-variant-numeric: tabular-nums;
+  }
+  .home-review-group button > span { text-wrap: balance; }
+  .home-review-group .review-early { font-size: 13px; word-spacing: -.15em; }
+}
+@media (max-width: 500px) {
+  .home-review-group .new-card-prefix { display: none; }
+}
+@media (max-width: 360px) {
+  .home-review-group .btn, .home-review-group .review-early { padding-inline: 6px; font-size: 12px; word-spacing: -.12em; }
 }
 
 .practice-wrap .spelling-form input::placeholder { font-size: 14px; color: var(--muted); }

@@ -857,7 +857,10 @@ function renderReviewButtons(module,{groupLabel='',scopedIds,action='start-revie
   const options=reviewButtons(module,scopedIds);
   const buttons=options.map(option=>{
     const label=reviewButtonLabel(option);
-    return `<button type="button" class="${option.mode==='early'?'text-button review-early':option.slot==='new'?'btn primary':'btn'}" ${scopedIds?'':`data-library-review="${option.slot}"`} data-action="${action}" data-module="${module}" data-review-mode="${option.mode}" ${scene?`data-scene="${esc(scene)}"`:''} ${category===undefined?'':`data-category="${esc(category)}"`} ${groupLabel?`aria-label="${esc(groupLabel)}：${label}"`:''} ${option.count?'':'disabled'}><span>${label}</span></button>`;
+    const caption=ui.page==='home'&&option.mode==='new'
+      ? label.replace('学习新卡','<span class="new-card-prefix">学习</span>新卡')
+      : label;
+    return `<button type="button" class="${option.mode==='early'?'text-button review-early':option.slot==='new'?'btn primary':'btn'}" ${scopedIds?'':`data-library-review="${option.slot}"`} data-action="${action}" data-module="${module}" data-review-mode="${option.mode}" ${scene?`data-scene="${esc(scene)}"`:''} ${category===undefined?'':`data-category="${esc(category)}"`} ${groupLabel?`aria-label="${esc(groupLabel)}：${label}"`:''} ${option.count?'':'disabled'}><span>${caption}</span></button>`;
   }).join('');
   const reason=options[0].reason;
   return `${buttons}<small class="review-new-reason" ${scopedIds?'':'data-review-new-reason'} ${reason?'':'hidden'}>${esc(reason)}</small>`;
