@@ -117,6 +117,10 @@ export const naturalAudio = new Map([
     "en-GB-leda-177ca70f42def1238e36da32.wav"
   ],
   [
+    "en-GB\ndust",
+    "en-GB-leda-abb32701117d50a93f8ffb60.wav"
+  ],
+  [
     "en-GB\nelectric",
     "en-GB-leda-44b3c5003d93c5f1623bf53e.wav"
   ],
@@ -253,6 +257,10 @@ export const naturalAudio = new Map([
     "en-GB-leda-b00a44ac2671a3412ea8eefa.wav"
   ],
   [
+    "en-GB\nput on",
+    "en-GB-leda-3463c7cb65c9036a74666b04.wav"
+  ],
+  [
     "en-GB\nrefrigerator",
     "en-GB-leda-0cf35ab8cf8d2c5a4d14cb9e.wav"
   ],
@@ -321,6 +329,14 @@ export const naturalAudio = new Map([
     "en-GB-leda-7276e0a742cf9880d1cfbb43.wav"
   ],
   [
+    "en-GB\nsweep",
+    "en-GB-leda-dfd33796972c3baa5e1c0653.wav"
+  ],
+  [
+    "en-GB\ntake off",
+    "en-GB-leda-9f2bc7108cc435a0bc81624d.wav"
+  ],
+  [
     "en-GB\nthrough",
     "en-GB-leda-9c6725dc269a48ce4b5bc78b.wav"
   ],
@@ -343,5 +359,9 @@ export const naturalAudio = new Map([
   [
     "en-GB\nurgent",
     "en-GB-leda-f9d37c23fcc0f03c15a86aba.wav"
+  ],
+  [
+    "en-GB\nwardrobe",
+    "en-GB-leda-7d4b47cf84bb52b6cab5606f.wav"
   ]
 ]);
