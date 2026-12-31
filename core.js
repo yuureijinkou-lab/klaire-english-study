@@ -1,6 +1,6 @@
 import { cloneStudyData } from './compat.js';
 import {LESSON_MODULES, lessonKey, validateLessons} from './curriculum.js?v=course-3';
-import { SEED_ENTRIES } from './data.js?v=language-1';
+import { SEED_ENTRIES } from './data.js?v=life-1';
 import { courseGloss, validateWordStudy } from './word-study.js?v=focus-1';
 
 export const SCHEMA_VERSION = 3;
@@ -8,7 +8,7 @@ export const STORAGE_KEY = 'english-garden.v1';
 export const PREVIOUS_KEY = 'english-garden.before-restore.v1';
 export const UPGRADE_KEY = 'english-garden.before-upgrade.v1';
 export const GRAMMAR_BOOKS = ['一册基础','二册进阶','三册提升','四册拓展','两册共有'];
-export const MODULES = ['words', 'daily', 'travel', 'nce1', 'grammar', 'nce2', 'nce3', 'nce4', ...LESSON_MODULES];
+export const MODULES = ['words', 'daily', 'travel', 'nce1', 'grammar', 'nce2', 'nce3', 'nce4', 'life', ...LESSON_MODULES];
 export const kindFor = module => module==='grammar'?'grammar':['words','course-words'].includes(module)?'word':'phrase';
 export const DAY = 86400000;
 export const INTERVALS = [1, 3, 7, 14, 30];

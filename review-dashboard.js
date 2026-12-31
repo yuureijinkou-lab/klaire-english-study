@@ -1,4 +1,4 @@
-import {activeEntries, makeQueue, reviewIdentity, reviewProgress} from './core.js?v=focus-1';
+import {activeEntries, makeQueue, reviewIdentity, reviewProgress} from './core.js?v=life-1';
 import {KLAIRE_REVIEW_TOPICS} from './klaire-review.js';
 
 const topicsById = new Map(KLAIRE_REVIEW_TOPICS.map(topic=>[topic.id,topic]));

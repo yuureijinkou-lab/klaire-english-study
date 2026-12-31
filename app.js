@@ -1,12 +1,13 @@
 import { commonEntries, commonTopic, isSelection } from './common-phrases.js?v=common-1';
 import { cloneStudyData, studyUuid, prepareStudyDialog } from './compat.js';
-import { SEED_ENTRIES } from './data.js?v=language-1';
-import { GRAMMAR_BOOKS, SCHEMA_VERSION, STORAGE_KEY, DAY, NEW_PER_DAY_OPTIONS, kindFor, createState, prepareState, validateState, exportObject, activeEntries, isDue, reviewIdentity, reviewProgress, schedule, recordReview, recordSpelling, checkSpelling, makeQueue, stats } from './core.js?v=focus-1';
+import { LIFE_WORD_SCENE } from './everyday.js?v=life-1';
+import { SEED_ENTRIES } from './data.js?v=life-1';
+import { GRAMMAR_BOOKS, SCHEMA_VERSION, STORAGE_KEY, DAY, NEW_PER_DAY_OPTIONS, kindFor, createState, prepareState, validateState, exportObject, activeEntries, isDue, reviewIdentity, reviewProgress, schedule, recordReview, recordSpelling, checkSpelling, makeQueue, stats } from './core.js?v=life-1';
 import { BOOKS, LESSON_MODULES, lessonKey, lessonFields, parseEntryLines, parseLessonText, planLessonImport, planWordImport } from './curriculum.js?v=course-3';
 import { COURSE_PAGES, courseSourcePage, courseHeading, courseLessonText, courseReadingLink, suggestedGrammarId } from './curriculum-ui.js?v=language-1';
 import { isRevisionLesson } from './course-words.js?v=course-3';
 import { KLAIRE_REVIEW_TOPICS } from './klaire-review.js';
-import { REVIEW_SCENES, focusTopicForCard, lastFocusTopic, nextScheduledReview, recentlyStuck } from './review-dashboard.js?v=focus-1';
+import { REVIEW_SCENES, focusTopicForCard, lastFocusTopic, nextScheduledReview, recentlyStuck } from './review-dashboard.js?v=life-1';
 import { GRAMMAR_BRANCHES, TENSE_TIMELINES, renderGrammarMap } from './grammar-map.js?v=language-1';
 import { GUIDE_VIEWS, PEOPLE, guideAudio, guideExampleAudio, googlePronunciationButton, phonemeAudioUrl, renderPhoneticGuide } from './grammar-reference.js?v=local-audio-v5';
 import { CLAUSE_GROUPS } from './grammar-clauses.js?v=study-audio-v2';
@@ -15,12 +16,12 @@ import { GRAMMAR_BREAKDOWNS } from './grammar-breakdowns.js?v=language-1';
 import { BASIC_WORD_GROUPS } from './basic-words.js';
 import { STUDY_WORD_GROUPS } from './study-groups.js';
 import { companion, textbookPOS, wordPatterns, partOfSpeechLabel, planWordStudyImport, studyExamples, relatedWords, relatedReviewIds } from './word-study.js?v=focus-1';
-import { BrowserRepository, expandState } from './repository.js?v=save-1';
-import { createCloud } from './cloud.js?v=save-1';
+import { BrowserRepository, expandState } from './repository.js?v=life-1';
+import { createCloud } from './cloud.js?v=life-1';
 import { createMobileSpeech } from './mobile-speech.js?v=local-audio-v5';
 import { naturalAudio } from './natural-audio.js?v=google-voice-v2';
-import { britishAudio } from './british-audio.js?v=language-1';
-import { wordAudio } from './word-audio.js?v=word-audio-v6';
+import { britishAudio } from './british-audio.js?v=life-1';
+import { wordAudio } from './word-audio.js?v=life-1';
 
 const $ = s => document.querySelector(s);
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -59,7 +60,8 @@ const svgPaths = {
 };
 const icon = (name, cls='') => `<svg class="icon ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${svgPaths[name] || svgPaths.book}</svg>`;
 const modules = {
-  words:{title:'我的手写生词本', subtitle:'手写生词、基础词汇和场景搭配。', eyebrow:'个人词表', icon:'letters', short:'单词', description:'手写生词和基础词汇'},
+  words:{title:'我的手写生词本', subtitle:'手写生词、日常生活和基础词汇。', eyebrow:'个人词表', icon:'letters', short:'单词', description:'手写生词和基础词汇'},
+  life:{title:'日常生活短语', subtitle:'按场景练习，也可以一次学整本。', eyebrow:'日常生活', icon:'home', short:'生活', description:'做饭、通勤、点餐、收快递等'},
   daily:{title:'日常短语', subtitle:'日常交流常用表达，支持备注和复习。', eyebrow:'日常表达', icon:'chat', short:'日常', description:'问候、购物与日常交流'},
   travel:{title:'旅游短语', subtitle:'按旅行场景整理的常用表达。', eyebrow:'旅行表达', icon:'plane', short:'旅游', description:'机场、交通、酒店与餐厅'},
   nce1:{title:'新概念一册常用短语',subtitle:'按一册学习水平整理的常用搭配和句型。',eyebrow:'常用精选',icon:'chat',short:'一册常用',description:'固定搭配与常用句型'},
@@ -72,7 +74,8 @@ const modules = {
 };
 const libraryModules=Object.entries(modules).filter(([key])=>!LESSON_MODULES.includes(key));
 const commonModules=['nce1','nce2','nce3','nce4'];
-const phraseModules=['daily','travel',...commonModules];
+const practicalModules=['life','daily','travel'];
+const phraseModules=[...practicalModules,...commonModules];
 const homeReviewGroups=[
   {id:'words',label:'单词',modules:['words','course-words']},
   {id:'grammar',label:'语法',modules:['grammar']},
@@ -94,7 +97,7 @@ const pageNames={
 const pageName=page=>pageNames[page]||COURSE_PAGES[page]||modules[page]?.title;
 const subpageParents={
   focus:'home', stuck:'home', situations:'phrases', 'grammar-map':'grammar', pronunciation:'words',
-  daily:'phrases', travel:'phrases', nce1:'phrases', nce2:'phrases', nce3:'phrases', nce4:'phrases',
+  life:'phrases', daily:'phrases', travel:'phrases', nce1:'phrases', nce2:'phrases', nce3:'phrases', nce4:'phrases',
   'course-text':'course', 'course-words':'course','course-phrases-1':'course','course-phrases-2':'course','course-phrases-3':'course','course-phrases-4':'course',sources:'course'
 };
 let storageOK = true;
@@ -133,9 +136,9 @@ try {
 const ui = { page:'home', filter:'all', book:'all', category:'all', search:'', limit:24, session:null, courseBook:1, courseLesson:1,
   grammarView:'overview', grammarBranch:'structure', grammarTense:'habit', grammarMore:false, grammarPerson:'i', grammarClause:'noun', libraryFiltersOpen:false, ipaSlow:false };
 const sceneView = {id:REVIEW_SCENES[0].id, bilingual:true};
-const openLibraryGroups = {grammar:new Set(),words:new Set()};
+const openLibraryGroups = {grammar:new Set(),words:new Set(),life:new Set()};
 const usesLibraryIndex = page => Object.prototype.hasOwnProperty.call(openLibraryGroups,page);
-const defaultListLimit = page => page==='words'?240:page==='grammar'?Infinity:24;
+const defaultListLimit = page => page==='words'?240:usesLibraryIndex(page)?Infinity:24;
 const returnViews = [];
 let pendingRestore = null;
 let confirmAction = null;
@@ -268,9 +271,10 @@ function libraryEntries(page) {
 }
 const entryCategory=entry=>ui.page==='words'&&entry.module==='course-words'?`新概念${BOOKS[entry.bookNumber].name}教材`:commonTopic(ui.page,entry)||entry.category||entry.scene||'';
 const handwrittenCategories = ['新概念一册 · 我的生词', '新概念二册 · 手写单词'];
+const priorityCategories = [...handwrittenCategories, LIFE_WORD_SCENE];
 const wordCategoryRank = category => {
-  const index = handwrittenCategories.indexOf(category);
-  return index === -1 ? handwrittenCategories.length : index;
+  const index = priorityCategories.indexOf(category);
+  return index === -1 ? priorityCategories.length : index;
 };
 const compareWordCategories = (a,b) => wordCategoryRank(a) - wordCategoryRank(b);
 const wordCategoryLabels = new Map([
@@ -323,8 +327,8 @@ function linkSection(title, links, description='') {
 function renderPhraseHub() {
   const links=phraseModules.map(key=>[key,modules[key].title,`${libraryEntries(key).length} 条 · ${modules[key].description}`,modules[key].icon]);
   return `<section class="page-heading phrase-hub-heading"><h1>短语</h1><div class="review-entry-actions">${renderReviewButtons('phrases')}</div></section><div class="catalog">
-    ${linkSection('日常与旅行',[...links.slice(0,2),['situations','场景复习','出行、预约、酒店等常用对话','chat']])}
-    ${linkSection('新概念常用短语',links.slice(2),'适合集中复习的常用搭配和句型。')}
+    ${linkSection('日常与旅行',[...links.slice(0,practicalModules.length),['situations','场景复习','出行、预约、酒店等常用对话','chat']])}
+    ${linkSection('新概念常用短语',links.slice(practicalModules.length),'适合集中复习的常用搭配和句型。')}
     ${linkSection('教材逐课短语',availableLessonPhrases(),'按课号查找已收录的短语。')}
   </div>`;
 }
@@ -420,16 +424,25 @@ function renderCourseEntries(scope) {
 }
 function libraryIndexRow(e) {
   const id=esc(e.id), title=esc(entryTitle(e));
-  const isWord=e.kind==='word';
+  const isWord=e.kind==='word', isPhrase=e.kind==='phrase', spoken=isWord||isPhrase;
   const pos=isWord?wordPos(e):'';
-  return `<li class="library-index-row${isWord?' word-row':''}">
+  return `<li class="library-index-row${spoken?' word-row':''}${isPhrase?' life-phrase-row':e.scene===LIFE_WORD_SCENE?' life-word-row':''}">
     <button type="button" class="library-index-row-open" data-action="detail" data-id="${id}">
-      <span class="library-index-row-name"><strong${isWord?' lang="en"':''}>${title}</strong><small>${pos?`<span class="word-row-pos" lang="en">${esc(pos)}</span> `:''}${e.module==='course-words'&&ui.page==='words'?`第${e.lessonNumber}课 · `:''}${esc(isWord?e.zh:e.book)}</small></span>${statusOf(e)}${icon('chevron')}
+      <span class="library-index-row-name"><strong${spoken?' lang="en"':''}>${title}</strong><small>${pos?`<span class="word-row-pos" lang="en">${esc(pos)}</span> `:''}${e.module==='course-words'&&ui.page==='words'?`第${e.lessonNumber}课 · `:''}${esc(spoken?e.zh:e.book)}</small></span>${isPhrase?'':statusOf(e)}${icon('chevron')}
     </button>
-    ${isWord?`<button type="button" class="icon-button" data-action="speak" data-id="${id}" aria-label="朗读 ${title}" title="朗读">${icon('speaker')}</button>`:''}
+    ${isPhrase?statusOf(e):''}
+    ${spoken?`<button type="button" class="icon-button" data-action="speak" data-id="${id}" aria-label="朗读 ${title}" title="朗读">${icon('speaker')}</button>`:''}
     <button type="button" class="icon-button favorite ${e.favorite?'selected':''}" data-action="favorite" data-id="${id}" aria-pressed="${e.favorite}" aria-label="${e.favorite?'取消收藏':'收藏'} ${title}" title="收藏">${icon('star')}</button>
     <button type="button" class="icon-button" data-action="edit" data-id="${id}" aria-label="编辑与备注 ${title}" title="编辑与备注">${icon('edit')}</button>
   </li>`;
+}
+
+function indexRows(cards) {
+  return cards.map((card,i)=>{
+    const scene=card.scene===LIFE_WORD_SCENE&&card.id.startsWith('life-word-')&&card.source;
+    const heading=scene&&scene!==cards[i-1]?.source?'<li class="life-scene">'+esc(scene.replace(/^日常生活 · /,''))+'</li>':'';
+    return heading+libraryIndexRow(card);
+  }).join('');
 }
 
 function isLibraryFiltered() {
@@ -458,7 +471,7 @@ function renderLibraryIndex(module,entries,limit) {
     return `<details class="panel library-index-group" data-index-group="${esc(category)}" ${open?'open':''}>
       <summary><strong>${esc(categoryLabel(module,category))}</strong><span>${visible.length<cards.length?`${visible.length} / `:''}${cards.length} 条</span></summary>
       <div class="index-group-actions">${open?groupReviewActions(module,category,cards):''}</div>
-      <ul>${open||!allWords?visible.map(libraryIndexRow).join(''):''}</ul>
+      <ul>${open||!allWords?indexRows(visible):''}</ul>
     </details>`;
   }).join('')}</div>`;
 }
@@ -718,8 +731,8 @@ function filteredEntries() {
     if(!query)return true;
     if(e.module==='course-words')return /^[a-z]$/.test(query)?e.en.toLowerCase()===query:matchesCourseSearch(e);
     const breakdown=e.kind==='grammar'?GRAMMAR_BREAKDOWNS[e.id]:null;
-    return [entryTitle(e),entryMeaning(e),e.notes,e.scene,e.sourceNote,e.prompt,e.structures,e.mistakes,e.comparison,
-      e.example,e.exampleZh,categoryLabel(e.module,entryCategory(e)),
+    return [entryTitle(e),entryMeaning(e),e.notes,e.scene,e.source,e.sourceNote,e.prompt,e.structures,e.mistakes,e.comparison,
+      e.example,e.exampleZh,...(e.wordStudy?.examples||[]).flatMap(x=>[x.en,x.zh]),categoryLabel(e.module,entryCategory(e)),
       breakdown?.en,breakdown?.zh,breakdown?.reason,...(breakdown?.parts||[]).map(([,role])=>role),...(e.examples||[]).flatMap(x=>[x.en,x.zh])
     ].some(s=>(s||'').toLocaleLowerCase().includes(query));
   });
@@ -733,22 +746,23 @@ function filteredEntries() {
   });
 }
 function renderLibraryIndexControls(module,pending) {
-  const isWords=module==='words';
+  const isWords=module==='words', isLife=module==='life';
+  const heading=isWords?'词条':isLife?'生活场景':'语法目录';
   const activeFilters=[ui.book,ui.category,ui.filter].filter(value=>value!=='all').length;
   return `<section class="panel library-index-controls" aria-labelledby="library-heading">
     <div class="library-index-heading">
       <span class="reference-feature-icon">${icon(isWords?'letters':'list')}</span>
-      <div><h2 id="library-heading">${isWords?'词条':'语法目录'}</h2><span id="result-summary" aria-live="polite">${resultSummary()}</span></div>
+      <div><h2 id="library-heading">${heading}</h2><span id="result-summary" aria-live="polite">${resultSummary()}</span></div>
     </div>
-    <div class="library-index-actions" role="group" aria-label="${isWords?'词条操作':'语法目录操作'}">
+    <div class="library-index-actions" role="group" aria-label="${heading}操作">
       ${renderReviewButtons(module)}
       ${isWords?`<button type="button" class="btn" data-action="start-spelling" aria-label="拼写练习">${icon('keyboard')} 拼写</button>`:''}
-      <button type="button" class="btn" data-action="add" aria-label="新增${isWords?'单词':'语法卡'}">${icon('plus')} 新增</button>
+      <button type="button" class="btn" data-action="add" aria-label="新增${isWords?'单词':isLife?'短语':'语法卡'}">${icon('plus')} 新增</button>
       ${isWords?'<button type="button" class="btn" data-action="word-import">批量添加</button>':''}
     </div>
     <p class="review-context" data-review-context>${esc(reviewContext())}</p>
     <div class="library-index-search">
-      <label class="search-box">${icon('search')}<input id="library-search" type="search" placeholder="${isWords?'搜索单词、教材或备注':'搜索知识点、例句或备注'}" value="${esc(ui.search)}" aria-label="${isWords?'搜索单词':'搜索语法知识点'}"></label>
+      <label class="search-box">${icon('search')}<input id="library-search" type="search" placeholder="${isWords?'搜索单词、教材或备注':isLife?'搜索短语、场景或备注':'搜索知识点、例句或备注'}" value="${esc(ui.search)}" aria-label="${isWords?'搜索单词':isLife?'搜索短语':'搜索语法知识点'}"></label>
       <button type="button" class="btn" id="library-filter-toggle" data-action="library-filter-toggle" aria-expanded="${ui.libraryFiltersOpen}" aria-controls="library-index-filters">${icon('settings')} 筛选${activeFilters?` <span>${activeFilters}</span>`:''}</button>
     </div>
     <div id="library-index-filters" class="library-index-filters" ${ui.libraryFiltersOpen?'':'hidden'}>
@@ -793,7 +807,7 @@ function reviewContext(category=ui.category) {
   if(ui.book!=='all')scope.push(ui.book);
   if(ui.search.trim())scope.push(`搜索「${ui.search.trim()}」`);
   if(ui.filter!=='all')scope.push({new:'未学',due:'待复习',learned:'已学习',favorite:'收藏',pending:'待核对'}[ui.filter]);
-  return `练习范围：${scope.join(' · ')||(ui.page==='words'?'手写新词 · 全部已学词':ui.page==='grammar'?'一、二册新卡 · 全部已学卡':'本页全部')}`;
+  return `练习范围：${scope.join(' · ')||(ui.page==='words'?'手写与生活新词 · 全部已学词':ui.page==='grammar'?'一、二册新卡 · 全部已学卡':'本页全部')}`;
 }
 function libraryResults() {
   const entries=filteredEntries();
@@ -818,9 +832,9 @@ function entryCard(e) {
 const contrastOrder=['grammar-007','grammar-klaire-deadlines','grammar-klaire-perfect-focus','grammar-klaire-verb-pairs','grammar-034','grammar-klaire-arrive-wait','grammar-026','grammar-028'];
 const isHandwritten=e=>e.module==='words'&&handwrittenCategories.includes(e.scene);
 function dailyCard(e){
-  if(e.kind==='word')return isHandwritten(e);
+  if(e.kind==='word')return isHandwritten(e)||e.scene===LIFE_WORD_SCENE;
   if(e.kind==='grammar')return !['三册提升','四册拓展'].includes(e.book);
-  return ['nce1','nce2','daily','travel'].includes(e.module)||(e.module==='course-phrases'&&e.bookNumber<=2);
+  return ['nce1','nce2',...practicalModules].includes(e.module)||(e.module==='course-phrases'&&e.bookNumber<=2);
 }
 function studyPriority(cards){
   // Alternate remaining handwritten cards, even when an earlier session favoured one book.
@@ -1786,7 +1800,7 @@ document.addEventListener('toggle',event=>{
   if(actions&&!actions.children.length)actions.innerHTML=groupReviewActions(ui.page,group,entries);
   if(ui.page==='words'){
     const list=details.querySelector('ul');
-    if(!list.children.length) list.innerHTML=entries.map(libraryIndexRow).join('');
+    if(!list.children.length) list.innerHTML=indexRows(entries);
   }
 },true);
 document.addEventListener('change',event=>{

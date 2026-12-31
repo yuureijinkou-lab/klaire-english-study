@@ -1,5 +1,5 @@
-import { SEED_ENTRIES } from './data.js?v=language-1';
-import { createState, validateState, STORAGE_KEY, PREVIOUS_KEY, UPGRADE_KEY } from './core.js?v=focus-1';
+import { SEED_ENTRIES } from './data.js?v=life-1';
+import { createState, validateState, STORAGE_KEY, PREVIOUS_KEY, UPGRADE_KEY } from './core.js?v=life-1';
 const BEFORE_V3_KEY = 'english-garden.before-upgrade.v2';
 
 // Store unchanged built-ins by stable ID. Custom rows, edits, order and personal
@@ -10,7 +10,7 @@ function localRow(row) {
   if(!seed||Object.keys(row).length!==Object.keys(seed).length)return row;
   for(const key of Object.keys(seed)){
     if(row[key]===seed[key])continue;
-    if(key==='examples'&&JSON.stringify(row[key])===JSON.stringify(seed[key]))continue;
+    if((key==='examples'||key==='wordStudy')&&JSON.stringify(row[key])===JSON.stringify(seed[key]))continue;
     return row;
   }
   return seed.id;
